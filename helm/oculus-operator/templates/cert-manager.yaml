@@ -1,0 +1,37 @@
+# Certificate management using cert-manager
+# Prerequisites: cert-manager must be installed in the cluster
+# Install cert-manager: kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.13.0/cert-manager.yaml
+
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: oculus-operator-selfsigned-issuer
+  namespace: {{ .Release.Namespace }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: oculus-operator-webhook-certs
+  namespace: {{ .Release.Namespace }}
+spec:
+  secretName: oculus-operator-webhook-certs
+  duration: 8760h # 1 year
+  renewBefore: 720h # 30 days
+  issuerRef:
+    name: oculus-operator-selfsigned-issuer
+    kind: Issuer
+  dnsNames:
+    - oculus-operator-webhook
+    - oculus-operator-webhook.{{ .Release.Namespace }}
+    - oculus-operator-webhook.{{ .Release.Namespace }}.svc
+    - oculus-operator-webhook.{{ .Release.Namespace }}.svc.cluster.local
+  commonName: oculus-operator-webhook.{{ .Release.Namespace }}.svc
+  # Self-signed certificates need isCA: true for proper CA injection
+  isCA: false
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+

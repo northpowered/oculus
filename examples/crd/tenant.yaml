@@ -1,0 +1,49 @@
+apiVersion: oculus.io/v1
+kind: Tenant
+metadata:
+  name: tenant-production
+  namespace: default
+spec:
+  tenantId: production
+  description: Production environment tenant
+  limits:
+    ingestionRate: 50000
+    maxSeries: 200000
+  labels:
+    environment: production
+    team: platform
+  annotations:
+    contact: platform-team@example.com
+
+---
+apiVersion: oculus.io/v1
+kind: Tenant
+metadata:
+  name: tenant-staging
+  namespace: default
+spec:
+  tenantId: staging
+  description: Staging environment tenant
+  limits:
+    ingestionRate: 10000
+    maxSeries: 50000
+  labels:
+    environment: staging
+    team: platform
+
+---
+apiVersion: oculus.io/v1
+kind: Tenant
+metadata:
+  name: tenant-development
+  namespace: default
+spec:
+  tenantId: development
+  description: Development environment tenant
+  limits:
+    ingestionRate: 5000
+    maxSeries: 20000
+  labels:
+    environment: development
+    team: platform
+

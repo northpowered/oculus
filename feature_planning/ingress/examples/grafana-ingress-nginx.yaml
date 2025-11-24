@@ -1,0 +1,80 @@
+# Example: Grafana Ingress with NGINX (Root Path)
+#
+# This example shows Grafana exposed at the root path of its own hostname.
+# Grafana will be accessible at https://grafana.oculus.example.com
+#
+# Prerequisites:
+# - NGINX ingress controller installed
+# - TLS secret 'grafana-tls' created in 'oculus' namespace
+# - DNS configured to point grafana.oculus.example.com to ingress controller IP
+
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-platform
+  namespace: oculus
+spec:
+  # Grafana configuration
+  grafana:
+    enabled: true
+    replicas: 2
+    
+    # Ingress configuration for Grafana
+    ingress:
+      enabled: true
+      host: grafana.oculus.example.com
+      className: nginx
+      
+      # No pathPrefix - Grafana will be at root path /
+      
+      # TLS configuration
+      tls:
+        enabled: true
+        secretName: grafana-tls
+      
+      # NGINX annotations
+      annotations:
+        nginx.ingress.kubernetes.io/ssl-redirect: "true"
+        
+        # cert-manager integration (optional)
+        # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      
+      # Custom labels
+      labels:
+        app.kubernetes.io/component: grafana-ingress
+        monitoring: "enabled"
+  
+  # Storage configuration (required)
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus.svc:9000
+      bucketName: oculus
+      forcePathStyle: true
+
+---
+# Grafana Ingress with Subpath Example
+#
+# If you want Grafana at a subpath (e.g., /grafana), use this instead:
+#
+# apiVersion: oculus.io/v1
+# kind: OculusPlatform
+# metadata:
+#   name: oculus-platform
+#   namespace: oculus
+# spec:
+#   grafana:
+#     enabled: true
+#     ingress:
+#       enabled: true
+#       host: oculus.example.com
+#       pathPrefix: /grafana  # Grafana at https://oculus.example.com/grafana
+#       className: nginx
+#       tls:
+#         enabled: true
+#         secretName: oculus-tls
+#
+# The operator will automatically:
+# - Configure Grafana with root_url and serve_from_sub_path
+# - Add NGINX path rewriting annotations
+

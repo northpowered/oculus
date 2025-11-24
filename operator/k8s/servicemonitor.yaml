@@ -1,0 +1,21 @@
+# ServiceMonitor for Prometheus Operator
+# This allows Prometheus to automatically discover and scrape metrics from the operator
+# Requires: prometheus-operator to be installed in the cluster
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: oculus-operator
+  namespace: oculus-operator
+  labels:
+    app: oculus-operator
+spec:
+  selector:
+    matchLabels:
+      app: oculus-operator
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+

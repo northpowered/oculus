@@ -1,0 +1,32 @@
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: test-grafana-ingress
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: "http://minio.oculus.svc:9000"
+      bucketName: "oculus"
+      accessKeyId: "minioadmin"
+      secretAccessKey: "minioadmin"
+  
+  gateway:
+    enabled: false
+  
+  grafana:
+    enabled: true
+    replicas: 1
+    ingress:
+      enabled: true
+      host: grafana.oculus.test
+      className: nginx
+      tls:
+        enabled: true
+        secretName: grafana-tls
+      annotations:
+        cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      labels:
+        environment: test
+        component: grafana
+

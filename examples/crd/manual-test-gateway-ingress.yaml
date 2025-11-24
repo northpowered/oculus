@@ -1,0 +1,33 @@
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: test-gateway-ingress
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: "http://minio.oculus.svc:9000"
+      bucketName: "oculus"
+      accessKeyId: "minioadmin"
+      secretAccessKey: "minioadmin"
+  
+  gateway:
+    enabled: true
+    replicas: 2
+    ingress:
+      enabled: true
+      host: gateway.oculus.test
+      className: nginx
+      tls:
+        enabled: true
+        secretName: gateway-tls
+      annotations:
+        nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+        nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      labels:
+        environment: test
+        component: gateway
+  
+  grafana:
+    enabled: false
+

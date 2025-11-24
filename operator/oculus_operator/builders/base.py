@@ -1,0 +1,142 @@
+"""
+Base component builder class.
+"""
+
+import logging
+from abc import ABC, abstractmethod
+from typing import List, Any, Dict, Optional
+from oculus_operator.models import OculusSpec
+from oculus_operator.image_manager import ImageManager
+
+logger = logging.getLogger(__name__)
+
+
+class BaseComponentBuilder(ABC):
+    """Abstract base class for component builders."""
+
+    def __init__(self, component_name: str):
+        """
+        Initialize the builder.
+
+        Args:
+            component_name: Name of the component (e.g., 'mimir', 'loki')
+        """
+        self.component_name = component_name
+        self.logger = logging.getLogger(self.__class__.__name__)
+        self.image_manager = ImageManager
+
+    @abstractmethod
+    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+        """
+        Build all resources for this component.
+
+        Args:
+            namespace: Kubernetes namespace
+            spec: OculusSpec with platform configuration
+
+        Returns:
+            List of Kubernetes client API objects
+        """
+        pass
+
+    def is_enabled(self, spec: OculusSpec) -> bool:
+        """
+        Check if component is enabled in spec.
+
+        Args:
+            spec: OculusSpec
+
+        Returns:
+            True if component is enabled
+        """
+        component_config = self._get_component_config(spec)
+        return component_config and component_config.enabled
+
+    def _get_component_config(self, spec: OculusSpec):
+        """Get component config from spec."""
+        if self.component_name == 'mimir':
+            return spec.mimir
+        elif self.component_name == 'loki':
+            return spec.loki
+        elif self.component_name == 'tempo':
+            return spec.tempo
+        elif self.component_name == 'grafana':
+            return spec.grafana
+        elif self.component_name == 'gateway':
+            return spec.gateway
+        elif self.component_name == 'consul':
+            # Consul doesn't have a direct config, use minio as fallback
+            return spec.minio if spec.minio else None
+        elif self.component_name == 'minio':
+            return spec.minio
+        return None
+
+    def get_image(self, spec: OculusSpec) -> str:
+        """
+        Get component image from ImageManager.
+
+        Args:
+            spec: OculusSpec
+
+        Returns:
+            Full image reference
+        """
+        return self.image_manager.get_image(self.component_name, spec)
+
+    def get_version(self, spec: OculusSpec) -> str:
+        """
+        Get component version from spec or default.
+
+        Args:
+            spec: OculusSpec
+
+        Returns:
+            Version string
+        """
+        return self.image_manager.get_version(self.component_name, spec)
+
+    def get_replicas(self, spec: OculusSpec) -> int:
+        """
+        Get replica count for component.
+
+        Args:
+            spec: OculusSpec
+
+        Returns:
+            Number of replicas
+        """
+        component_config = self._get_component_config(spec)
+        if component_config:
+            return component_config.replicas
+        return 3  # Default
+
+    def get_base_labels(self, microservice: Optional[str] = None) -> Dict[str, str]:
+        """
+        Get base labels for component resources.
+
+        Args:
+            microservice: Optional microservice name (e.g., 'distributor', 'ingester')
+
+        Returns:
+            Dictionary of labels
+        """
+        labels = {
+            'app': self.component_name,
+            'component': self.component_name,
+        }
+        if microservice:
+            labels['microservice'] = microservice
+        return labels
+
+    def get_selector_labels(self, microservice: Optional[str] = None) -> Dict[str, str]:
+        """
+        Get selector labels for services.
+
+        Args:
+            microservice: Optional microservice name
+
+        Returns:
+            Dictionary of selector labels
+        """
+        return self.get_base_labels(microservice)
+

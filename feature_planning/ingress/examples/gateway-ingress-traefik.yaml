@@ -1,0 +1,112 @@
+# Example: Gateway Ingress with Traefik Ingress Controller
+#
+# This example shows how to expose the Oculus Gateway using Traefik ingress controller.
+# The Gateway will be accessible at https://gateway.oculus.example.com
+#
+# Prerequisites:
+# - Traefik ingress controller installed
+# - TLS secret 'gateway-tls' created in 'oculus' namespace
+# - DNS configured to point gateway.oculus.example.com to ingress controller IP
+
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-platform
+  namespace: oculus
+spec:
+  # Gateway configuration
+  gateway:
+    enabled: true
+    replicas: 3
+    
+    # Ingress configuration for Gateway (Traefik)
+    ingress:
+      enabled: true
+      host: gateway.oculus.example.com
+      className: traefik  # Use Traefik ingress class
+      
+      # TLS configuration
+      tls:
+        enabled: true
+        secretName: gateway-tls
+      
+      # Traefik-specific annotations
+      annotations:
+        # Entry points (Traefik terminology for listeners)
+        traefik.ingress.kubernetes.io/router.entrypoints: "websecure"
+        
+        # Enable TLS
+        traefik.ingress.kubernetes.io/router.tls: "true"
+        
+        # Middlewares (optional - create separately)
+        # traefik.ingress.kubernetes.io/router.middlewares: "default-compress@kubernetescrd,default-ratelimit@kubernetescrd"
+        
+        # Priority (higher = evaluated first)
+        # traefik.ingress.kubernetes.io/router.priority: "100"
+        
+        # cert-manager integration (optional)
+        # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      
+      # Custom labels
+      labels:
+        app.kubernetes.io/component: gateway-ingress
+        monitoring: "enabled"
+  
+  # Storage configuration (required)
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus.svc:9000
+      bucketName: oculus
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      forcePathStyle: true
+
+---
+# Optional: Traefik Middleware for Compression
+# Create this separately if you want to use middlewares
+#
+# apiVersion: traefik.containo.us/v1alpha1
+# kind: Middleware
+# metadata:
+#   name: compress
+#   namespace: default
+# spec:
+#   compress: {}
+
+---
+# Optional: Traefik Middleware for Rate Limiting
+#
+# apiVersion: traefik.containo.us/v1alpha1
+# kind: Middleware
+# metadata:
+#   name: ratelimit
+#   namespace: default
+# spec:
+#   rateLimit:
+#     average: 100
+#     burst: 50
+
+---
+# Notes for Traefik:
+#
+# 1. Traefik uses "entrypoints" instead of ports. Common entrypoints:
+#    - web: HTTP (port 80)
+#    - websecure: HTTPS (port 443)
+#
+# 2. Middlewares must be created as separate CRDs
+#
+# 3. For subpath deployments with Grafana, create a StripPrefix middleware:
+#    apiVersion: traefik.containo.us/v1alpha1
+#    kind: Middleware
+#    metadata:
+#      name: stripprefix-grafana
+#    spec:
+#      stripPrefix:
+#        prefixes:
+#          - /grafana
+#
+# 4. Reference middleware in ingress:
+#    annotations:
+#      traefik.ingress.kubernetes.io/router.middlewares: "default-stripprefix-grafana@kubernetescrd"
+

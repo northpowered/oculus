@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oculus-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: oculus-operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oculus-operator
+  template:
+    metadata:
+      labels:
+        app: oculus-operator
+      annotations:
+        now.local: {{now | toString | sha256sum}}
+    spec:
+      serviceAccountName: oculus-operator
+      containers:
+      - name: operator
+        image: northpowered/oculus-operator:latest
+        imagePullPolicy: Always
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        - name: https-webhook
+          containerPort: 9443
+          protocol: TCP
+        - name: metrics
+          containerPort: 9090
+          protocol: TCP
+        env:
+        - name: KOPF_RUN_STANDALONE
+          value: "true"
+        - name: KOPF_NAMESPACE
+          value: ""
+        - name: LOG_LEVEL
+          value: "INFO"
+        - name: KOPF_WEBHOOKS_PORT
+          value: "9443"
+        - name: KOPF_WEBHOOKS_CA_FILE
+          value: "/etc/webhook/certs/ca.crt"
+        - name: KOPF_WEBHOOKS_CERT_FILE
+          value: "/etc/webhook/certs/tls.crt"
+        - name: KOPF_WEBHOOKS_KEY_FILE
+          value: "/etc/webhook/certs/tls.key"
+        - name: METRICS_PORT
+          value: "9090"
+        - name: OPERATOR_VERSION
+          value: "0.1.0"
+        volumeMounts:
+        - name: webhook-certs
+          mountPath: /etc/webhook/certs
+          readOnly: true
+      volumes:
+      - name: webhook-certs
+        secret:
+          secretName: oculus-operator-webhook-certs
+

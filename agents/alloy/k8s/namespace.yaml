@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oculus-agent
+  labels:
+    name: oculus-agent
+    app.kubernetes.io/name: oculus-agent
+

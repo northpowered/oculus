@@ -1,0 +1,60 @@
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: test-platform-ingress
+  namespace: oculus
+spec:
+  namespace: oculus
+  
+  # Gateway with enhanced ingress configuration
+  gateway:
+    enabled: true
+    replicas: 3
+    ingress:
+      enabled: true
+      className: nginx
+      host: gateway.test.local
+      pathPrefix: /api
+      pathType: Prefix
+      tls:
+        enabled: true
+        secretName: gateway-tls
+      annotations:
+        nginx.ingress.kubernetes.io/ssl-redirect: "true"
+        nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+        cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      labels:
+        app.kubernetes.io/component: gateway-ingress
+        test: label
+  
+  # Grafana with new ingress configuration
+  grafana:
+    enabled: true
+    replicas: 2
+    ingress:
+      enabled: true
+      className: nginx
+      host: grafana.test.local
+      pathPrefix: /grafana
+      pathType: Prefix
+      tls:
+        enabled: true
+        secretName: grafana-tls
+      annotations:
+        nginx.ingress.kubernetes.io/ssl-redirect: "true"
+        nginx.ingress.kubernetes.io/rewrite-target: /$2
+        cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      labels:
+        app.kubernetes.io/component: grafana-ingress
+        monitoring: "true"
+  
+  # Storage configuration (required)
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus.svc.cluster.local:9000
+      bucketName: oculus
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      forcePathStyle: true
+

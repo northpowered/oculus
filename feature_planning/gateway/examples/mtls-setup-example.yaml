@@ -1,0 +1,304 @@
+# Oculus Gateway mTLS Setup Examples
+
+# This file contains examples of setting up mTLS for the Oculus Gateway
+# Follow the steps in GATEWAY_MTLS_SETUP.md for detailed instructions
+
+---
+# Step 1: Create CA Certificate Secret
+# This secret contains the Certificate Authority certificate used to verify client certificates
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oculus-ca
+  namespace: oculus
+type: Opaque
+data:
+  # Base64 encoded CA certificate
+  # Generate with: cat ca-cert.pem | base64 | tr -d '\n'
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCi4uLgotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+
+---
+# Step 2: Create Server Certificate Secret
+# This secret contains the server certificate and private key for the gateway
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oculus-server-cert
+  namespace: oculus
+type: kubernetes.io/tls
+data:
+  # Base64 encoded server certificate
+  # Generate with: cat server-cert.pem | base64 | tr -d '\n'
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCi4uLgotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+  # Base64 encoded server private key
+  # Generate with: cat server-key.pem | base64 | tr -d '\n'
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQouLi4KLS0tLS1FTkQgUlNBIFBSSVZBVEUgS0VZLS0tLS0K
+
+---
+# Step 3: OculusPlatform with mTLS enabled
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-with-mtls
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: http://minio.oculus.svc.cluster.local:9000
+      bucketName: oculus-data
+  
+  gateway:
+    enabled: true
+    replicas: 3
+    
+    # Enable mTLS
+    mtls:
+      enabled: true
+      caSecretName: oculus-ca
+      serverCertSecretName: oculus-server-cert
+      clientAuth: RequireAndVerifyClientCert
+    
+    ingress:
+      enabled: true
+      className: nginx
+      host: oculus.example.com
+      tls:
+        enabled: true
+        secretName: oculus-tls
+
+---
+# Alternative: Using cert-manager for automated certificate management
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: oculus-gateway-server
+  namespace: oculus
+spec:
+  secretName: oculus-server-cert
+  issuerRef:
+    name: oculus-ca-issuer
+    kind: Issuer
+  commonName: oculus-gateway.oculus.svc.cluster.local
+  dnsNames:
+    - oculus-gateway.oculus.svc.cluster.local
+    - oculus-gateway
+    - oculus.example.com
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+
+---
+# cert-manager Issuer for CA
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: oculus-ca-issuer
+  namespace: oculus
+spec:
+  ca:
+    secretName: oculus-ca-key-pair
+
+---
+# Example Alloy Agent Configuration with mTLS
+# Save this as alloy-config.yaml on the agent side
+# Note: This is NOT a Kubernetes resource, but Alloy configuration
+
+# Prometheus Remote Write with mTLS
+prometheus.remote_write "oculus" {
+  endpoint {
+    url = "https://oculus.example.com/api/v1/push"
+    
+    # mTLS configuration
+    tls_config {
+      ca_file = "/etc/alloy/certs/ca.crt"
+      cert_file = "/etc/alloy/certs/client.crt"
+      key_file = "/etc/alloy/certs/client.key"
+      insecure_skip_verify = false
+    }
+    
+    # Tenant header
+    headers = {
+      "X-Scope-OrgID" = "tenant-1"
+    }
+  }
+}
+
+# Loki Push with mTLS
+loki.write "oculus" {
+  endpoint {
+    url = "https://oculus.example.com/loki/api/v1/push"
+    
+    # mTLS configuration
+    tls_config {
+      ca_file = "/etc/alloy/certs/ca.crt"
+      cert_file = "/etc/alloy/certs/client.crt"
+      key_file = "/etc/alloy/certs/client.key"
+      insecure_skip_verify = false
+    }
+    
+    # Tenant header
+    headers = {
+      "X-Scope-OrgID" = "tenant-1"
+    }
+  }
+}
+
+# Tempo Push with mTLS
+otelcol.exporter.otlp "oculus" {
+  client {
+    endpoint = "oculus.example.com:443"
+    
+    # mTLS configuration
+    tls {
+      ca_file = "/etc/alloy/certs/ca.crt"
+      cert_file = "/etc/alloy/certs/client.crt"
+      key_file = "/etc/alloy/certs/client.key"
+      insecure_skip_verify = false
+    }
+    
+    # Tenant header
+    headers = {
+      "X-Scope-OrgID" = "tenant-1"
+    }
+  }
+}
+
+---
+# Example: Client Certificate for Alloy Agent
+# This would be deployed on the Kubernetes cluster where Alloy runs
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alloy-client-cert
+  namespace: monitoring
+type: kubernetes.io/tls
+data:
+  # Client certificate (signed by the same CA as gateway)
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCi4uLgotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+  # Client private key
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQouLi4KLS0tLS1FTkQgUlNBIFBSSVZBVEUgS0VZLS0tLS0K
+  # CA certificate (for server verification)
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCi4uLgotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+
+---
+# Example: Alloy DaemonSet with mTLS certificates mounted
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: alloy
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      name: alloy
+  template:
+    metadata:
+      labels:
+        name: alloy
+    spec:
+      containers:
+        - name: alloy
+          image: grafana/alloy:latest
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+            - name: certs
+              mountPath: /etc/alloy/certs
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: alloy-config
+        - name: certs
+          secret:
+            secretName: alloy-client-cert
+
+---
+# Example: mTLS with different client auth modes
+# Mode 1: No client certificate required (mTLS disabled)
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-no-mtls
+spec:
+  storage:
+    s3:
+      endpoint: http://minio:9000
+      bucketName: test
+  gateway:
+    mtls:
+      enabled: false
+
+---
+# Mode 2: Request client cert but don't require
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-optional-mtls
+spec:
+  storage:
+    s3:
+      endpoint: http://minio:9000
+      bucketName: test
+  gateway:
+    mtls:
+      enabled: true
+      caSecretName: oculus-ca
+      serverCertSecretName: oculus-server-cert
+      clientAuth: RequestClientCert
+
+---
+# Mode 3: Require client cert but don't verify
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-require-any
+spec:
+  storage:
+    s3:
+      endpoint: http://minio:9000
+      bucketName: test
+  gateway:
+    mtls:
+      enabled: true
+      caSecretName: oculus-ca
+      serverCertSecretName: oculus-server-cert
+      clientAuth: RequireAnyClientCert
+
+---
+# Mode 4: Verify client cert if provided
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-verify-if-given
+spec:
+  storage:
+    s3:
+      endpoint: http://minio:9000
+      bucketName: test
+  gateway:
+    mtls:
+      enabled: true
+      caSecretName: oculus-ca
+      serverCertSecretName: oculus-server-cert
+      clientAuth: VerifyClientCertIfGiven
+
+---
+# Mode 5: Require and verify client cert (most secure - recommended)
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-require-and-verify
+spec:
+  storage:
+    s3:
+      endpoint: http://minio:9000
+      bucketName: test
+  gateway:
+    mtls:
+      enabled: true
+      caSecretName: oculus-ca
+      serverCertSecretName: oculus-server-cert
+      clientAuth: RequireAndVerifyClientCert
+

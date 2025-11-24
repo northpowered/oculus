@@ -1,0 +1,43 @@
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: test-shared-hostname
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: "http://minio.oculus.svc:9000"
+      bucketName: "oculus"
+      accessKeyId: "minioadmin"
+      secretAccessKey: "minioadmin"
+  
+  gateway:
+    enabled: true
+    replicas: 2
+    ingress:
+      enabled: true
+      host: oculus.test
+      pathPrefix: /api
+      className: nginx
+      tls:
+        enabled: true
+        secretName: oculus-tls
+      annotations:
+        nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+      labels:
+        environment: test
+  
+  grafana:
+    enabled: true
+    replicas: 1
+    ingress:
+      enabled: true
+      host: oculus.test
+      pathPrefix: /grafana
+      className: nginx
+      tls:
+        enabled: true
+        secretName: oculus-tls
+      labels:
+        environment: test
+

@@ -1,0 +1,84 @@
+---
+# Example with MinIO for local testing
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-local
+spec:
+  namespace: oculus-01
+  multitenancy:
+    enabled: true
+    tenantHeader: X-Scope-OrgID
+    defaultTenant: default
+    authEnabled: true
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus-01.svc.cluster.local:9000
+      region: us-east-1
+      # bucketName: oculus-data  # Optional: Global default bucket (not needed if using per-component buckets)
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      forcePathStyle: true
+      # Per-component bucket configuration (overrides global bucketName)
+      components:
+          mimir:
+            bucket: custom-mimir
+          loki:
+            bucket: custom-loki
+          tempo:
+            bucket: custom-tempo
+  mimir:
+    enabled: true
+    replicas: 1
+    version: "3.0.0"
+  loki:
+    enabled: true
+    replicas: 1
+    version: "2.9.0"
+  tempo:
+    enabled: true
+    replicas: 1
+    version: "2.6.0"
+  grafana:
+    enabled: true
+    replicas: 1
+    version: "11.3.0"
+    ingress:
+      enabled: true
+      host: oculus.localhost
+      pathPrefix: /grafana
+      className: traefik
+      tls:
+        enabled: false
+      labels:
+        environment: test
+  consul:
+    enabled: true
+    replicas: 3
+    version: "1.20.1"
+  minio:
+    enabled: true
+    replicas: 1
+    version: "RELEASE.2024-11-07T00-52-20Z"
+    autoCreateBuckets: true  # Automatically create S3 buckets for enabled components
+    persistence:
+      enabled: true
+      size: "5Gi"
+      storageClass: "local-path"  # Use your cluster's storage class
+      accessModes:
+        - ReadWriteOnce
+  gateway:
+    enabled: true
+    replicas: 2
+    ingress:
+      enabled: true
+      host: oculus.localhost
+      pathPrefix: /api
+      className: traefik
+      tls:
+        enabled: false
+      annotations:
+        nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+      labels:
+        environment: test
