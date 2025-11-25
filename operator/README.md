@@ -57,6 +57,68 @@ The Oculus operator provides declarative management of:
 └─────────────────────────────────────────┘
 ```
 
+## Configuration System
+
+The operator uses **Pydantic models** for type-safe configuration generation:
+
+```
+OculusSpec (CRD) → Pydantic Models → Renderers → YAML/INI/JSON Configs → ConfigMaps
+```
+
+### Key Components
+
+- **`configs/`** - Pydantic models for component configurations
+  - `mimir/` - Grafana Mimir (metrics storage)
+  - `loki/` - Grafana Loki (log aggregation)
+  - `tempo/` - Grafana Tempo (distributed tracing)
+  - `grafana/` - Grafana (visualization)
+  - `traefik/` - Traefik Gateway (API gateway)
+  - `consul/` - HashiCorp Consul (service mesh & KV store)
+- **`renderers/`** - Classes that generate configs from OculusSpec
+- **`models.py`** - CRD specification models
+
+### Documentation
+
+- **[docs/PYDANTIC_MIGRATION.md](docs/PYDANTIC_MIGRATION.md)** - Migration from old templates
+- **[docs/CONFIG_MODELS.md](docs/CONFIG_MODELS.md)** - Configuration models reference
+- **[docs/RENDERERS.md](docs/RENDERERS.md)** - Renderer usage guide
+- **[docs/EXTENDING.md](docs/EXTENDING.md)** - How to add new configurations
+
+### Example
+
+```python
+from oculus_operator.renderers import (
+    MimirRenderer,
+    TraefikRenderer,
+    ConsulRenderer
+)
+from oculus_operator.models import OculusSpec
+
+# Parse CRD spec
+spec = OculusSpec.model_validate(crd_data["spec"])
+
+# Generate Mimir configuration
+mimir_renderer = MimirRenderer("oculus", spec)
+distributor_config = mimir_renderer.render("distributor")
+
+# Generate Gateway (Traefik) configuration
+traefik_renderer = TraefikRenderer("oculus", spec)
+static_config = traefik_renderer.render("static")
+dynamic_config = traefik_renderer.render("dynamic")
+
+# Generate Consul configuration
+consul_renderer = ConsulRenderer("oculus", spec)
+consul_config = consul_renderer.render("server")
+```
+
+### Benefits
+
+- ✅ **Type Safety**: Full type checking for all configurations
+- ✅ **Validation**: Automatic validation against component requirements
+- ✅ **IDE Support**: Autocomplete and inline documentation
+- ✅ **Testing**: Comprehensive unit test coverage (204+ tests)
+- ✅ **Maintainability**: Easier to understand and modify
+
 ## Prerequisites
 
 - Kubernetes cluster (v1.24+)

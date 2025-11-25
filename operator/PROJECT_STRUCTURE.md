@@ -40,7 +40,26 @@ operator/
 │       │   ├── service_generator.py
 │       │   ├── configmap_generator.py
 │       │   └── rbac_generator.py
-│       ├── templates/           # Configuration templates
+│       ├── configs/             # NEW: Pydantic config models
+│       │   ├── __init__.py
+│       │   ├── base.py          # Base config class
+│       │   ├── validators.py    # Shared validators
+│       │   ├── mimir/           # Mimir configuration models
+│       │   ├── loki/            # Loki configuration models
+│       │   ├── tempo/           # Tempo configuration models
+│       │   ├── grafana/         # Grafana configuration models
+│       │   ├── traefik/         # Traefik (Gateway) configs
+│       │   └── consul/          # Consul configuration models
+│       ├── renderers/           # NEW: Config renderers
+│       │   ├── __init__.py
+│       │   ├── base.py          # Base renderer class
+│       │   ├── mimir_renderer.py
+│       │   ├── loki_renderer.py
+│       │   ├── tempo_renderer.py
+│       │   ├── grafana_renderer.py
+│       │   ├── traefik_renderer.py
+│       │   └── consul_renderer.py
+│       ├── templates/           # DEPRECATED: Old f-string templates
 │       │   ├── __init__.py
 │       │   ├── base.py
 │       │   ├── mimir_config.py
@@ -56,11 +75,40 @@ operator/
 │           ├── service.py
 │           ├── configmap.py
 │           └── rbac.py
+├── docs/                        # NEW: Comprehensive documentation
+│   ├── PYDANTIC_MIGRATION.md   # Migration guide from templates
+│   ├── CONFIG_MODELS.md        # Config models API reference
+│   ├── RENDERERS.md            # Renderer usage guide
+│   ├── EXTENDING.md            # How to add new configurations
+│   ├── INGRESS_CONFIGURATION.md
+│   └── ...
+├── examples/                    # NEW: Usage examples
+│   ├── mimir_config_example.py
+│   ├── loki_config_example.py
+│   ├── tempo_config_example.py
+│   ├── grafana_config_example.py
+│   ├── traefik_config_example.py
+│   └── consul_config_example.py
 ├── tests/                       # Test suite
 │   ├── __init__.py
 │   ├── test_models.py
 │   ├── test_handlers.py
 │   ├── test_builders.py
+│   ├── test_configs/            # NEW: Config model tests
+│   │   ├── test_mimir_configs.py
+│   │   ├── test_loki_configs.py
+│   │   ├── test_tempo_configs.py
+│   │   ├── test_grafana_configs.py
+│   │   ├── test_traefik_configs.py
+│   │   ├── test_consul_configs.py
+│   │   └── test_validators.py
+│   ├── test_renderers/          # NEW: Renderer tests
+│   │   ├── test_mimir_renderer.py
+│   │   ├── test_loki_renderer.py
+│   │   ├── test_tempo_renderer.py
+│   │   ├── test_grafana_renderer.py
+│   │   ├── test_traefik_renderer.py
+│   │   └── test_consul_renderer.py
 │   └── ...
 ├── k8s/                        # Operator deployment manifests
 │   ├── crd.yaml               # Custom Resource Definitions
@@ -107,14 +155,36 @@ Resource generators create Kubernetes client API objects:
 - **ConfigMapGenerator**: Creates V1ConfigMap objects
 - **RBACGenerator**: Creates ServiceAccount, Role, RoleBinding
 
+### Configuration Models (`src/oculus_operator/configs/`)
+
+**NEW**: Pydantic models for type-safe configuration generation:
+- **Mimir**: `configs/mimir/` - Complete Mimir configuration models
+- **Loki**: `configs/loki/` - Complete Loki configuration models
+- **Tempo**: `configs/tempo/` - Complete Tempo configuration models
+- **Grafana**: `configs/grafana/` - Grafana server and datasource models
+- **Traefik**: `configs/traefik/` - Traefik Gateway static and dynamic configs
+- **Consul**: `configs/consul/` - Consul server configuration models
+
+### Renderers (`src/oculus_operator/renderers/`)
+
+**NEW**: Classes that generate component configurations from OculusSpec:
+- **MimirRenderer**: Generates Mimir component configs (YAML)
+- **LokiRenderer**: Generates Loki component configs (YAML)
+- **TempoRenderer**: Generates Tempo component configs (YAML)
+- **GrafanaRenderer**: Generates Grafana server (INI) and datasources (YAML)
+- **TraefikRenderer**: Generates Gateway static/dynamic configs (YAML)
+- **ConsulRenderer**: Generates Consul server config (JSON)
+
 ### Templates (`src/oculus_operator/templates/`)
 
-Configuration templates generate component-specific configuration files:
-- **MimirConfigTemplate**: Mimir configuration YAML
-- **LokiConfigTemplate**: Loki configuration YAML
-- **TempoConfigTemplate**: Tempo configuration YAML
-- **GrafanaConfigTemplate**: Grafana configuration
-- **ConsulConfigTemplate**: Consul configuration JSON
+**DEPRECATED**: Old f-string configuration templates:
+- **MimirConfigTemplate**: Mimir configuration YAML (deprecated)
+- **LokiConfigTemplate**: Loki configuration YAML (deprecated)
+- **TempoConfigTemplate**: Tempo configuration YAML (deprecated)
+- **GrafanaConfigTemplate**: Grafana configuration (deprecated)
+- **ConsulConfigTemplate**: Consul configuration JSON (deprecated)
+
+**Migration**: Use `renderers/` instead for type-safe configuration generation.
 
 ### Models (`src/oculus_operator/models.py`)
 

@@ -62,7 +62,7 @@ class StorageConfig(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     backend: str = Field(default="s3", description="Storage backend type")
-    s3: Optional[S3StorageConfig] = Field(None, description="S3 configuration")
+    s3: S3StorageConfig = Field(..., description="S3 configuration (required)")
 
 
 class ResourceRequests(BaseModel):
@@ -153,13 +153,24 @@ class ComponentConfig(BaseModel):
     hpa: Optional[HPASpec] = Field(
         None, description="Horizontal Pod Autoscaler configuration"
     )
+
+
+class MinIOConfig(ComponentConfig):
+    """MinIO component configuration with persistence support."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    # Override defaults to match CRD
+    enabled: bool = Field(default=False, description="Enable MinIO component")
+    replicas: int = Field(default=1, ge=1, le=5, description="Number of MinIO replicas")
+    
     persistence: Optional[PersistenceConfig] = Field(
         None, description="Persistent volume configuration"
     )
     auto_create_buckets: bool = Field(
         default=True,
         alias="autoCreateBuckets",
-        description="Automatically create S3 buckets for enabled components (MinIO only)"
+        description="Automatically create S3 buckets for enabled components"
     )
 
 
@@ -181,7 +192,7 @@ class IngressConfig(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    enabled: bool = Field(default=True, description="Enable Ingress resource creation")
+    enabled: bool = Field(default=False, description="Enable Ingress resource creation")
     class_name: str = Field(
         default="nginx",
         alias="className",
@@ -228,6 +239,40 @@ class IngressConfig(BaseModel):
         if data.get("enabled", False) and not v:
             raise ValueError("host is required when ingress is enabled")
         return v
+
+
+class GatewayIngressConfig(IngressConfig):
+    """Gateway Ingress configuration with different default."""
+    
+    model_config = ConfigDict(populate_by_name=True)
+    
+    # Override default to match CRD (gateway.ingress.enabled defaults to True)
+    enabled: bool = Field(default=True, description="Enable Ingress resource creation")
+
+
+class GatewayHPASpec(HPASpec):
+    """Gateway HPA configuration with different defaults."""
+    
+    model_config = ConfigDict(populate_by_name=True)
+    
+    # Override defaults to match CRD (gateway.hpa has different defaults)
+    min_replicas: int = Field(
+        default=2, ge=1, alias="minReplicas", description="Minimum replicas for gateway"
+    )
+    target_cpu_utilization: Optional[int] = Field(
+        default=70,
+        ge=1,
+        le=100,
+        alias="targetCpuUtilization",
+        description="Target CPU utilization percentage",
+    )
+    target_memory_utilization: Optional[int] = Field(
+        default=80,
+        ge=1,
+        le=100,
+        alias="targetMemoryUtilization",
+        description="Target memory utilization percentage",
+    )
 
 
 class GatewayMTLSConfig(BaseModel):
@@ -362,7 +407,12 @@ class GatewayConfig(ComponentConfig):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    ingress: Optional[IngressConfig] = Field(None, description="Ingress configuration")
+    # Override hpa to use Gateway-specific defaults
+    hpa: Optional[GatewayHPASpec] = Field(
+        None, description="Horizontal Pod Autoscaler configuration with gateway-specific defaults"
+    )
+    
+    ingress: Optional[GatewayIngressConfig] = Field(None, description="Ingress configuration")
     mtls: Optional[GatewayMTLSConfig] = Field(None, description="mTLS configuration")
     routing: Optional[GatewayRoutingConfig] = Field(
         default_factory=GatewayRoutingConfig, description="Routing configuration"
@@ -382,6 +432,9 @@ class GrafanaConfig(ComponentConfig):
 
     model_config = ConfigDict(populate_by_name=True)
 
+    # Override default replicas to match CRD
+    replicas: int = Field(default=2, ge=1, le=10, description="Number of Grafana replicas")
+    
     ingress: Optional[IngressConfig] = Field(None, description="Ingress configuration")
 
 
@@ -416,7 +469,9 @@ class OculusSpec(BaseModel):
     multitenancy: MultitenancyConfig = Field(
         default_factory=MultitenancyConfig, description="Multitenancy configuration"
     )
-    storage: StorageConfig = Field(..., description="Storage configuration")
+    storage: Optional[StorageConfig] = Field(
+        None, description="Storage configuration (required for production use)"
+    )
 
     # Component configurations
     mimir: ComponentConfig = Field(
@@ -441,8 +496,15 @@ class OculusSpec(BaseModel):
     )
 
     # Optional: MinIO configuration for local S3
-    minio: Optional[ComponentConfig] = Field(
-        None, description="MinIO configuration (optional)"
+    minio: Optional[MinIOConfig] = Field(
+        default_factory=lambda: MinIOConfig(replicas=1, version="RELEASE.2024-01-16T16-07-38Z", enabled=False),
+        description="MinIO configuration (optional)",
+    )
+    
+    # Optional: Consul configuration for service discovery
+    consul: Optional[ComponentConfig] = Field(
+        default_factory=lambda: ComponentConfig(replicas=3, version="1.18.0", enabled=True),
+        description="Consul configuration (optional)",
     )
 
     @field_validator("namespace")

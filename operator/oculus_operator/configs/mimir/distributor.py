@@ -1,0 +1,84 @@
+"""Mimir Distributor configuration."""
+
+from typing import Literal
+from pydantic import Field
+from oculus_operator.configs.base import BaseConfig
+from oculus_operator.configs.mimir.common import (
+    MimirServerConfig,
+    MimirActivityTrackerConfig,
+    MimirRingConfig,
+    MimirKVStoreConfig,
+    MimirConsulConfig,
+)
+from oculus_operator.configs.mimir.storage import MimirCommonConfig, MimirS3Config, MimirStorageConfig
+from oculus_operator.configs.mimir.limits import MimirLimitsConfig
+
+
+class MimirDistributorPoolConfig(BaseConfig):
+    """Distributor pool configuration."""
+
+    health_check_ingesters: bool = Field(default=True)
+
+
+class MimirDistributorSettings(BaseConfig):
+    """Distributor-specific settings."""
+
+    pool: MimirDistributorPoolConfig = Field(default_factory=MimirDistributorPoolConfig)
+    ring: MimirRingConfig
+
+
+class MimirDistributorFullConfig(BaseConfig):
+    """Complete Mimir Distributor configuration."""
+
+    # Metadata
+    namespace: str = Field(..., exclude=True)  # Used for computed fields, not serialized
+
+    target: Literal["distributor"] = "distributor"
+
+    server: MimirServerConfig = Field(default_factory=MimirServerConfig)
+    activity_tracker: MimirActivityTrackerConfig = Field(
+        default_factory=MimirActivityTrackerConfig
+    )
+
+    distributor: MimirDistributorSettings
+
+    multitenancy_enabled: bool = Field(default=True)
+
+    common: MimirCommonConfig
+    limits: MimirLimitsConfig = Field(default_factory=MimirLimitsConfig)
+
+    @classmethod
+    def from_oculus_spec(
+        cls,
+        namespace: str,
+        multitenancy_enabled: bool,
+        s3_endpoint: str,
+        bucket_name: str,
+        s3_region: str,
+    ) -> "MimirDistributorFullConfig":
+        """Create config from OculusSpec parameters."""
+        consul_host = f"consul.{namespace}.svc.cluster.local:8500"
+
+        return cls(
+            namespace=namespace,
+            multitenancy_enabled=multitenancy_enabled,
+            distributor=MimirDistributorSettings(
+                ring=MimirRingConfig(
+                    kvstore=MimirKVStoreConfig(
+                        store="consul",
+                        consul=MimirConsulConfig(host=consul_host),
+                    ),
+                ),
+            ),
+            common=MimirCommonConfig(
+                storage=MimirStorageConfig(
+                    backend="s3",
+                    s3=MimirS3Config(
+                        endpoint=s3_endpoint or "${S3_ENDPOINT}",
+                        bucket_name=bucket_name or "${MIMIR_BUCKET_NAME:-mimir-data}",
+                        region=s3_region or "${S3_REGION:-us-east-1}",
+                    ),
+                ),
+            ),
+        )
+
