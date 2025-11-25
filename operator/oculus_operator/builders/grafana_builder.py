@@ -19,7 +19,7 @@ from oculus_operator.generators import (
     RoleGenerator,
     RoleBindingGenerator,
 )
-from oculus_operator.templates import GrafanaConfig, GrafanaDatasourcesConfig
+from oculus_operator.renderers import GrafanaRenderer
 from oculus_operator.k8s_models.configmap import ConfigMapSpec
 from oculus_operator.k8s_models.deployment import DeploymentSpec, PodTemplateSpec
 from oculus_operator.k8s_models.service import ServiceSpec, ServicePort
@@ -56,12 +56,16 @@ class GrafanaBuilder(BaseComponentBuilder):
         self.sa_gen = ServiceAccountGenerator()
         self.role_gen = RoleGenerator()
         self.rb_gen = RoleBindingGenerator()
+        self.renderer: Optional[GrafanaRenderer] = None
 
     def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
         """Build all Grafana resources."""
         if not self.is_enabled(spec):
             self.logger.info("Grafana is disabled, skipping resource generation")
             return []
+
+        # Initialize renderer once
+        self.renderer = GrafanaRenderer(namespace, spec)
 
         resources = []
         resources.extend(self._build_rbac(namespace, spec))
@@ -121,9 +125,8 @@ class GrafanaBuilder(BaseComponentBuilder):
         """Build ConfigMaps for Grafana."""
         labels = self.get_base_labels()
 
-        # Main Grafana config
-        grafana_config_template = GrafanaConfig()
-        grafana_ini = grafana_config_template.render(namespace, spec)
+        # Main Grafana config (INI format)
+        grafana_ini = self.renderer.render("server")
 
         # Add subpath configuration if pathPrefix is set in ingress
         if spec.grafana.ingress and spec.grafana.ingress.path_prefix:
@@ -151,9 +154,8 @@ serve_from_sub_path = true
                 f"serve_from_sub_path=true"
             )
 
-        # Datasources config
-        datasources_config_template = GrafanaDatasourcesConfig()
-        datasources_yaml = datasources_config_template.render(namespace, spec)
+        # Datasources config (YAML format)
+        datasources_yaml = self.renderer.render("datasources")
 
         configmap_main = self.configmap_gen.generate(
             ConfigMapSpec(

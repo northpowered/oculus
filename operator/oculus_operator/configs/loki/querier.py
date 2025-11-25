@@ -1,5 +1,6 @@
 """Loki Querier configuration."""
 
+from typing import Literal, Optional
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.loki.common import (
@@ -20,16 +21,28 @@ from oculus_operator.configs.loki.storage import (
 from oculus_operator.configs.loki.limits import LokiLimitsConfig
 
 
+class LokiQuerierSettings(BaseConfig):
+    """Querier-specific settings."""
+
+    # Querier engine configuration
+    engine: Optional[dict] = Field(default=None)
+
+
 class LokiQuerierFullConfig(BaseConfig):
     """Complete Loki Querier configuration."""
 
     # Metadata (not serialized)
     namespace: str = Field(..., exclude=True)
 
+    # Component target
+    target: Literal["querier"] = "querier"
+
     # Top-level settings
     auth_enabled: bool = Field(default=True)
 
     server: LokiServerConfig = Field(default_factory=LokiServerConfig)
+
+    querier: LokiQuerierSettings = Field(default_factory=LokiQuerierSettings)
 
     common: LokiCommonConfig
 

@@ -28,9 +28,10 @@ The index provides:
 - [operator/MANIFEST_GENERATION.md](operator/MANIFEST_GENERATION.md) - Manifest generation
 
 ### Feature Planning
-- [feature_planning/gateway/](feature_planning/gateway/) - Gateway implementation
-- [feature_planning/ingress/](feature_planning/ingress/) - Ingress implementation
-- [feature_planning/pydantic/](feature_planning/pydantic/) - Pydantic migration
+> **Note**: Feature planning documentation is located in `../feature_planning/` (not in `aimd/`)
+- [../feature_planning/gateway/](../feature_planning/gateway/) - Gateway implementation
+- [../feature_planning/ingress/](../feature_planning/ingress/) - Ingress implementation
+- [../feature_planning/pydantic/](../feature_planning/pydantic/) - Pydantic migration
 
 ## Directory Structure
 
@@ -48,12 +49,9 @@ aimd/
 ├── operator/                   # Operator documentation
 │   ├── docs/                   # Operator technical docs
 │   └── tests/                  # Test documentation
-├── feature_planning/           # Feature implementation plans
-│   ├── gateway/                # Gateway feature
-│   ├── ingress/                # Ingress feature
-│   ├── pydantic/               # Pydantic migration
-│   └── ...                     # Other features
 └── k8s/                        # Kubernetes manifest docs
+
+Note: Feature planning documentation is in `../feature_planning/` (not in `aimd/`)
 ```
 
 ## For AI Agents

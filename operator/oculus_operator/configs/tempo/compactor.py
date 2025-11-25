@@ -1,5 +1,6 @@
 """Tempo Compactor configuration."""
 
+from typing import Literal
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.tempo.common import TempoServerConfig, TempoMemberlistConfig
@@ -30,6 +31,12 @@ class TempoCompactorFullConfig(BaseConfig):
     """Complete Tempo Compactor configuration."""
 
     namespace: str = Field(..., exclude=True)
+
+    # Component target
+    target: Literal["compactor"] = "compactor"
+
+    # Top-level settings
+    multitenancy_enabled: bool = Field(default=True)
 
     server: TempoServerConfig = Field(default_factory=TempoServerConfig)
 

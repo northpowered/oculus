@@ -1,5 +1,6 @@
 """Tempo Distributor configuration."""
 
+from typing import Literal
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.tempo.common import TempoServerConfig, TempoMemberlistConfig
@@ -23,6 +24,12 @@ class TempoDistributorFullConfig(BaseConfig):
 
     # Metadata (not serialized)
     namespace: str = Field(..., exclude=True)
+
+    # Component target
+    target: Literal["distributor"] = "distributor"
+
+    # Top-level settings
+    multitenancy_enabled: bool = Field(default=True)
 
     server: TempoServerConfig = Field(default_factory=TempoServerConfig)
 

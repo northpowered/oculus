@@ -1,5 +1,6 @@
 """Loki Distributor configuration."""
 
+from typing import Literal, Optional
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.loki.common import (
@@ -16,16 +17,28 @@ from oculus_operator.configs.loki.storage import LokiStorageConfig, LokiTSDBShip
 from oculus_operator.configs.loki.limits import LokiLimitsConfig
 
 
+class LokiDistributorSettings(BaseConfig):
+    """Distributor-specific settings."""
+
+    # Distributor ring configuration
+    ring: Optional[LokiRingConfig] = Field(default=None)
+
+
 class LokiDistributorFullConfig(BaseConfig):
     """Complete Loki Distributor configuration."""
 
     # Metadata (not serialized)
     namespace: str = Field(..., exclude=True)
 
+    # Component target
+    target: Literal["distributor"] = "distributor"
+
     # Top-level settings
     auth_enabled: bool = Field(default=True)
 
     server: LokiServerConfig = Field(default_factory=LokiServerConfig)
+
+    distributor: LokiDistributorSettings = Field(default_factory=LokiDistributorSettings)
 
     common: LokiCommonConfig
 

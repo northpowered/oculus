@@ -43,7 +43,7 @@ class GrafanaJsonDataConfig(BaseConfig):
     exemplarTraceIdDestinations: Optional[list[GrafanaExemplarDestination]] = Field(
         default=None
     )
-    tracesToLogs: Optional[GrafanaTracesToLogsConfig] = Field(default=None)
+    tracesToLogsV2: Optional[GrafanaTracesToLogsConfig] = Field(default=None)
     tracesToMetrics: Optional[GrafanaTracesToMetricsConfig] = Field(default=None)
     nodeGraph: Optional[dict[str, bool]] = Field(default=None)
     search: Optional[dict[str, bool]] = Field(default=None)
@@ -127,7 +127,7 @@ class GrafanaDatasourcesConfig(BaseConfig):
             uid="tempo",
             jsonData=GrafanaJsonDataConfig(
                 httpMethod="GET",
-                tracesToLogs=GrafanaTracesToLogsConfig(
+                tracesToLogsV2=GrafanaTracesToLogsConfig(
                     datasourceUid="loki",
                     tags=["job", "instance", "pod", "namespace"],
                     mappedTags=[{"key": "service.name", "value": "service"}],

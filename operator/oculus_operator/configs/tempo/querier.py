@@ -1,5 +1,6 @@
 """Tempo Querier configuration."""
 
+from typing import Literal
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.tempo.common import TempoServerConfig, TempoMemberlistConfig
@@ -20,6 +21,12 @@ class TempoQuerierFullConfig(BaseConfig):
     """Complete Tempo Querier configuration."""
 
     namespace: str = Field(..., exclude=True)
+
+    # Component target
+    target: Literal["querier"] = "querier"
+
+    # Top-level settings
+    multitenancy_enabled: bool = Field(default=True)
 
     server: TempoServerConfig = Field(default_factory=TempoServerConfig)
 

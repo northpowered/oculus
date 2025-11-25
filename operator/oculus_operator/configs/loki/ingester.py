@@ -1,5 +1,6 @@
 """Loki Ingester configuration."""
 
+from typing import Literal, Optional
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.loki.common import (
@@ -20,16 +21,28 @@ from oculus_operator.configs.loki.storage import (
 from oculus_operator.configs.loki.limits import LokiLimitsConfig
 
 
+class LokiIngesterSettings(BaseConfig):
+    """Ingester-specific settings."""
+
+    # Ingester lifecycle management
+    lifecycler: Optional[dict] = Field(default=None)
+
+
 class LokiIngesterFullConfig(BaseConfig):
     """Complete Loki Ingester configuration."""
 
     # Metadata (not serialized)
     namespace: str = Field(..., exclude=True)
 
+    # Component target
+    target: Literal["ingester"] = "ingester"
+
     # Top-level settings
     auth_enabled: bool = Field(default=True)
 
     server: LokiServerConfig = Field(default_factory=LokiServerConfig)
+
+    ingester: LokiIngesterSettings = Field(default_factory=LokiIngesterSettings)
 
     common: LokiCommonConfig
 

@@ -144,64 +144,66 @@ Kubernetes operator documentation, organized by category.
 
 ## Feature Planning
 
+> **Note**: Feature planning documentation is located in `../feature_planning/` (not in `aimd/`). This section references those files for context.
+
 Feature planning and implementation documentation, organized by feature.
 
 ### Gateway Feature
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `feature_planning/gateway/ARCHITECTURE.md` | Gateway architecture | Understanding gateway design |
-| `feature_planning/gateway/CRD_SPEC.md` | Gateway CRD specification | Implementing CRD |
-| `feature_planning/gateway/IMPLEMENTATION_PLAN.md` | Gateway implementation plan | Planning implementation |
-| `feature_planning/gateway/IMPLEMENTATION_SUMMARY.md` | Gateway implementation summary | Quick implementation overview |
-| `feature_planning/gateway/TEST_IMPLEMENTATION_SUMMARY.md` | Gateway test summary | Testing gateway |
-| `feature_planning/gateway/DOCUMENTATION_SUMMARY.md` | Gateway documentation summary | Gateway docs overview |
-| `feature_planning/gateway/CHECKLIST.md` | Gateway implementation checklist | Tracking gateway progress |
+| `../feature_planning/gateway/ARCHITECTURE.md` | Gateway architecture | Understanding gateway design |
+| `../feature_planning/gateway/CRD_SPEC.md` | Gateway CRD specification | Implementing CRD |
+| `../feature_planning/gateway/IMPLEMENTATION_PLAN.md` | Gateway implementation plan | Planning implementation |
+| `../feature_planning/gateway/IMPLEMENTATION_SUMMARY.md` | Gateway implementation summary | Quick implementation overview |
+| `../feature_planning/gateway/TEST_IMPLEMENTATION_SUMMARY.md` | Gateway test summary | Testing gateway |
+| `../feature_planning/gateway/DOCUMENTATION_SUMMARY.md` | Gateway documentation summary | Gateway docs overview |
+| `../feature_planning/gateway/CHECKLIST.md` | Gateway implementation checklist | Tracking gateway progress |
 
 ### Ingress Feature
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `feature_planning/ingress/ARCHITECTURE.md` | Ingress architecture | Understanding ingress design |
-| `feature_planning/ingress/CRD_SPEC.md` | Ingress CRD specification | Implementing ingress CRD |
-| `feature_planning/ingress/IMPLEMENTATION_PLAN.md` | Ingress implementation plan | Planning ingress implementation |
-| `feature_planning/ingress/SUMMARY.md` | Ingress implementation summary | Quick ingress overview |
-| `feature_planning/ingress/GATEWAY_INGRESS_SUMMARY.md` | Gateway ingress summary | Gateway ingress details |
-| `feature_planning/ingress/GRAFANA_INGRESS_SUMMARY.md` | Grafana ingress summary | Grafana ingress details |
-| `feature_planning/ingress/CRD_UPDATE_SUMMARY.md` | CRD update summary | CRD changes |
-| `feature_planning/ingress/MODELS_UPDATE_SUMMARY.md` | Models update summary | Model changes |
-| `feature_planning/ingress/INTEGRATION_TESTING_SUMMARY.md` | Integration testing summary | Testing ingress |
-| `feature_planning/ingress/MANUAL_TESTING_GUIDE.md` | Manual testing guide | Manual testing |
-| `feature_planning/ingress/FINAL_REVIEW_CHECKLIST.md` | Final review checklist | Final review |
-| `feature_planning/ingress/DOCUMENTATION_SUMMARY.md` | Documentation summary | Ingress docs overview |
+| `../feature_planning/ingress/ARCHITECTURE.md` | Ingress architecture | Understanding ingress design |
+| `../feature_planning/ingress/CRD_SPEC.md` | Ingress CRD specification | Implementing ingress CRD |
+| `../feature_planning/ingress/IMPLEMENTATION_PLAN.md` | Ingress implementation plan | Planning ingress implementation |
+| `../feature_planning/ingress/SUMMARY.md` | Ingress implementation summary | Quick ingress overview |
+| `../feature_planning/ingress/GATEWAY_INGRESS_SUMMARY.md` | Gateway ingress summary | Gateway ingress details |
+| `../feature_planning/ingress/GRAFANA_INGRESS_SUMMARY.md` | Grafana ingress summary | Grafana ingress details |
+| `../feature_planning/ingress/CRD_UPDATE_SUMMARY.md` | CRD update summary | CRD changes |
+| `../feature_planning/ingress/MODELS_UPDATE_SUMMARY.md` | Models update summary | Model changes |
+| `../feature_planning/ingress/INTEGRATION_TESTING_SUMMARY.md` | Integration testing summary | Testing ingress |
+| `../feature_planning/ingress/MANUAL_TESTING_GUIDE.md` | Manual testing guide | Manual testing |
+| `../feature_planning/ingress/FINAL_REVIEW_CHECKLIST.md` | Final review checklist | Final review |
+| `../feature_planning/ingress/DOCUMENTATION_SUMMARY.md` | Documentation summary | Ingress docs overview |
 
 ### Pydantic Migration
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `feature_planning/pydantic/ARCHITECTURE.md` | Pydantic migration architecture | Understanding migration |
-| `feature_planning/pydantic/IMPLEMENTATION_PLAN.md` | Pydantic implementation plan | Planning migration |
-| `feature_planning/pydantic/CHECKLIST.md` | Pydantic migration checklist | Tracking migration |
-| `feature_planning/pydantic/CONFIG_VALIDATION.md` | Config validation guide | Understanding validation |
-| `feature_planning/pydantic/COMPLETE_SESSION_SUMMARY.md` | Complete session summary | Migration overview |
-| `feature_planning/pydantic/SESSION_SUMMARY.md` | Session summary | Session details |
-| `feature_planning/pydantic/PROJECT_COMPLETION_SUMMARY.md` | Project completion summary | Completion status |
-| `feature_planning/pydantic/CRD_ALIGNMENT_SUMMARY.md` | CRD alignment summary | CRD alignment |
-| `feature_planning/pydantic/VALIDATION_ENHANCEMENT_SUMMARY.md` | Validation enhancement summary | Validation improvements |
-| `feature_planning/pydantic/RENDERER_IMPLEMENTATION_SUMMARY.md` | Renderer implementation summary | Renderer details |
-| `feature_planning/pydantic/MIMIR_CONFIG_IMPLEMENTATION_SUMMARY.md` | Mimir config implementation | Mimir config details |
-| `feature_planning/pydantic/LOKI_CONFIG_IMPLEMENTATION_SUMMARY.md` | Loki config implementation | Loki config details |
-| `feature_planning/pydantic/TEMPO_CONFIG_IMPLEMENTATION_SUMMARY.md` | Tempo config implementation | Tempo config details |
-| `feature_planning/pydantic/GRAFANA_CONFIG_IMPLEMENTATION_SUMMARY.md` | Grafana config implementation | Grafana config details |
-| `feature_planning/pydantic/TRAEFIK_CONFIG_IMPLEMENTATION_SUMMARY.md` | Traefik config implementation | Traefik config details |
-| `feature_planning/pydantic/CONSUL_CONFIG_IMPLEMENTATION_SUMMARY.md` | Consul config implementation | Consul config details |
-| `feature_planning/pydantic/PROMPT_05_COMPLETE_SUMMARY.md` | Prompt 5 summary | Implementation step 5 |
-| `feature_planning/pydantic/PROMPT_07_COMPLETE_SUMMARY.md` | Prompt 7 summary | Implementation step 7 |
-| `feature_planning/pydantic/PROMPT_08_COMPLETE_SUMMARY.md` | Prompt 8 summary | Implementation step 8 |
-| `feature_planning/pydantic/PROMPT_08_TESTING_SUMMARY.md` | Prompt 8 testing summary | Testing step 8 |
-| `feature_planning/pydantic/PROMPT_09_COMPLETE_SUMMARY.md` | Prompt 9 summary | Implementation step 9 |
-| `feature_planning/pydantic/PROMPT_10_COMPLETE_SUMMARY.md` | Prompt 10 summary | Implementation step 10 |
-| `feature_planning/pydantic/PROMPT_11_COMPLETE_SUMMARY.md` | Prompt 11 summary | Implementation step 11 |
+| `../feature_planning/pydantic/ARCHITECTURE.md` | Pydantic migration architecture | Understanding migration |
+| `../feature_planning/pydantic/IMPLEMENTATION_PLAN.md` | Pydantic implementation plan | Planning migration |
+| `../feature_planning/pydantic/CHECKLIST.md` | Pydantic migration checklist | Tracking migration |
+| `../feature_planning/pydantic/CONFIG_VALIDATION.md` | Config validation guide | Understanding validation |
+| `../feature_planning/pydantic/COMPLETE_SESSION_SUMMARY.md` | Complete session summary | Migration overview |
+| `../feature_planning/pydantic/SESSION_SUMMARY.md` | Session summary | Session details |
+| `../feature_planning/pydantic/PROJECT_COMPLETION_SUMMARY.md` | Project completion summary | Completion status |
+| `../feature_planning/pydantic/CRD_ALIGNMENT_SUMMARY.md` | CRD alignment summary | CRD alignment |
+| `../feature_planning/pydantic/VALIDATION_ENHANCEMENT_SUMMARY.md` | Validation enhancement summary | Validation improvements |
+| `../feature_planning/pydantic/RENDERER_IMPLEMENTATION_SUMMARY.md` | Renderer implementation summary | Renderer details |
+| `../feature_planning/pydantic/MIMIR_CONFIG_IMPLEMENTATION_SUMMARY.md` | Mimir config implementation | Mimir config details |
+| `../feature_planning/pydantic/LOKI_CONFIG_IMPLEMENTATION_SUMMARY.md` | Loki config implementation | Loki config details |
+| `../feature_planning/pydantic/TEMPO_CONFIG_IMPLEMENTATION_SUMMARY.md` | Tempo config implementation | Tempo config details |
+| `../feature_planning/pydantic/GRAFANA_CONFIG_IMPLEMENTATION_SUMMARY.md` | Grafana config implementation | Grafana config details |
+| `../feature_planning/pydantic/TRAEFIK_CONFIG_IMPLEMENTATION_SUMMARY.md` | Traefik config implementation | Traefik config details |
+| `../feature_planning/pydantic/CONSUL_CONFIG_IMPLEMENTATION_SUMMARY.md` | Consul config implementation | Consul config details |
+| `../feature_planning/pydantic/PROMPT_05_COMPLETE_SUMMARY.md` | Prompt 5 summary | Implementation step 5 |
+| `../feature_planning/pydantic/PROMPT_07_COMPLETE_SUMMARY.md` | Prompt 7 summary | Implementation step 7 |
+| `../feature_planning/pydantic/PROMPT_08_COMPLETE_SUMMARY.md` | Prompt 8 summary | Implementation step 8 |
+| `../feature_planning/pydantic/PROMPT_08_TESTING_SUMMARY.md` | Prompt 8 testing summary | Testing step 8 |
+| `../feature_planning/pydantic/PROMPT_09_COMPLETE_SUMMARY.md` | Prompt 9 summary | Implementation step 9 |
+| `../feature_planning/pydantic/PROMPT_10_COMPLETE_SUMMARY.md` | Prompt 10 summary | Implementation step 10 |
+| `../feature_planning/pydantic/PROMPT_11_COMPLETE_SUMMARY.md` | Prompt 11 summary | Implementation step 11 |
 
 ### Bug Fixes
 
@@ -209,39 +211,39 @@ Feature planning and implementation documentation, organized by feature.
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `feature_planning/bugfixes01/CHANGES.md` | Changes made | Understanding changes |
-| `feature_planning/bugfixes01/CHECKLIST.md` | Bugfix checklist | Tracking fixes |
-| `feature_planning/bugfixes01/DEPLOYMENT_GUIDE.md` | Deployment guide | Deploying fixes |
-| `feature_planning/bugfixes01/FINAL_SUMMARY.md` | Final summary | Fix overview |
-| `feature_planning/bugfixes01/INDEX.md` | Bugfix index | Quick reference |
-| `feature_planning/bugfixes01/QUICK_REFERENCE.md` | Quick reference | Quick lookup |
-| `feature_planning/bugfixes01/SUMMARY.md` | Summary | Fix summary |
+| `../feature_planning/bugfixes01/CHANGES.md` | Changes made | Understanding changes |
+| `../feature_planning/bugfixes01/CHECKLIST.md` | Bugfix checklist | Tracking fixes |
+| `../feature_planning/bugfixes01/DEPLOYMENT_GUIDE.md` | Deployment guide | Deploying fixes |
+| `../feature_planning/bugfixes01/FINAL_SUMMARY.md` | Final summary | Fix overview |
+| `../feature_planning/bugfixes01/INDEX.md` | Bugfix index | Quick reference |
+| `../feature_planning/bugfixes01/QUICK_REFERENCE.md` | Quick reference | Quick lookup |
+| `../feature_planning/bugfixes01/SUMMARY.md` | Summary | Fix summary |
 
 #### Mimir Fixes
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `feature_planning/mimir_fixes/CHECKLIST.md` | Mimir fixes checklist | Tracking fixes |
-| `feature_planning/mimir_fixes/QUICK_REFERENCE.md` | Quick reference | Quick lookup |
-| `feature_planning/mimir_fixes/SUMMARY.md` | Summary | Fix summary |
+| `../feature_planning/mimir_fixes/CHECKLIST.md` | Mimir fixes checklist | Tracking fixes |
+| `../feature_planning/mimir_fixes/QUICK_REFERENCE.md` | Quick reference | Quick lookup |
+| `../feature_planning/mimir_fixes/SUMMARY.md` | Summary | Fix summary |
 
 #### Mimir Fixes 2
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `feature_planning/mimir_fixes_2/00_COMPLETE_SUMMARY.md` | Complete summary | Full fix overview |
-| `feature_planning/mimir_fixes_2/04_RESOLUTION_SUMMARY.md` | Resolution summary | Resolution details |
-| `feature_planning/mimir_fixes_2/FRONTEND_WORKER_ANALYSIS.md` | Frontend worker analysis | Analyzing frontend |
-| `feature_planning/mimir_fixes_2/INVESTIGATION_STATUS.md` | Investigation status | Investigation details |
-| `feature_planning/mimir_fixes_2/ISSUES_FOUND.md` | Issues found | Issue list |
-| `feature_planning/mimir_fixes_2/SUMMARY.md` | Summary | Fix summary |
+| `../feature_planning/mimir_fixes_2/00_COMPLETE_SUMMARY.md` | Complete summary | Full fix overview |
+| `../feature_planning/mimir_fixes_2/04_RESOLUTION_SUMMARY.md` | Resolution summary | Resolution details |
+| `../feature_planning/mimir_fixes_2/FRONTEND_WORKER_ANALYSIS.md` | Frontend worker analysis | Analyzing frontend |
+| `../feature_planning/mimir_fixes_2/INVESTIGATION_STATUS.md` | Investigation status | Investigation details |
+| `../feature_planning/mimir_fixes_2/ISSUES_FOUND.md` | Issues found | Issue list |
+| `../feature_planning/mimir_fixes_2/SUMMARY.md` | Summary | Fix summary |
 
 ### MinIO Features
 
 | File | Description | Use Case |
 |------|-------------|----------|
-| `feature_planning/MINIO_BUCKET_AUTOCREATION_SUMMARY.md` | MinIO bucket auto-creation | Bucket setup |
-| `feature_planning/MINIO_PERSISTENCE_SUMMARY.md` | MinIO persistence | Persistence setup |
+| `../feature_planning/MINIO_BUCKET_AUTOCREATION_SUMMARY.md` | MinIO bucket auto-creation | Bucket setup |
+| `../feature_planning/MINIO_PERSISTENCE_SUMMARY.md` | MinIO persistence | Persistence setup |
 
 ---
 
@@ -258,12 +260,12 @@ Feature planning and implementation documentation, organized by feature.
 
 All feature planning directories contain `prompts/` subdirectories with detailed agent prompts for implementation. These are organized by feature:
 
-- `feature_planning/gateway/prompts/` - Gateway implementation prompts
-- `feature_planning/ingress/prompts/` - Ingress implementation prompts
-- `feature_planning/pydantic/prompts/` - Pydantic migration prompts
-- `feature_planning/bugfixes01/prompts/` - Bugfix prompts
-- `feature_planning/mimir_fixes/prompts/` - Mimir fix prompts
-- `feature_planning/mimir_fixes_2/prompts/` - Additional Mimir fix prompts
+- `../feature_planning/gateway/prompts/` - Gateway implementation prompts
+- `../feature_planning/ingress/prompts/` - Ingress implementation prompts
+- `../feature_planning/pydantic/prompts/` - Pydantic migration prompts
+- `../feature_planning/bugfixes01/prompts/` - Bugfix prompts
+- `../feature_planning/mimir_fixes/prompts/` - Mimir fix prompts
+- `../feature_planning/mimir_fixes_2/prompts/` - Additional Mimir fix prompts
 
 ---
 

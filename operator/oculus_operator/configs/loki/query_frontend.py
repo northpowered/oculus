@@ -1,5 +1,6 @@
 """Loki Query Frontend configuration."""
 
+from typing import Literal, Optional
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.loki.common import (
@@ -16,16 +17,36 @@ from oculus_operator.configs.loki.storage import LokiStorageConfig, LokiTSDBShip
 from oculus_operator.configs.loki.limits import LokiLimitsConfig
 
 
+class LokiQueryRangeSettings(BaseConfig):
+    """Query range settings."""
+
+    # Query range cache and parallelization
+    align_queries_with_step: bool = Field(default=True)
+
+
+class LokiFrontendSettings(BaseConfig):
+    """Frontend settings."""
+
+    # Frontend worker configuration
+    compress_responses: bool = Field(default=True)
+
+
 class LokiQueryFrontendFullConfig(BaseConfig):
     """Complete Loki Query Frontend configuration."""
 
     # Metadata (not serialized)
     namespace: str = Field(..., exclude=True)
 
+    # Component target
+    target: Literal["query-frontend"] = "query-frontend"
+
     # Top-level settings
     auth_enabled: bool = Field(default=True)
 
     server: LokiServerConfig = Field(default_factory=LokiServerConfig)
+
+    query_range: LokiQueryRangeSettings = Field(default_factory=LokiQueryRangeSettings)
+    frontend: LokiFrontendSettings = Field(default_factory=LokiFrontendSettings)
 
     common: LokiCommonConfig
 

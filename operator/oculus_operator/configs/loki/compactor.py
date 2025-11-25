@@ -1,6 +1,6 @@
 """Loki Compactor configuration."""
 
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.loki.common import (
@@ -36,6 +36,9 @@ class LokiCompactorFullConfig(BaseConfig):
 
     # Metadata (not serialized)
     namespace: str = Field(..., exclude=True)
+
+    # Component target
+    target: Literal["compactor"] = "compactor"
 
     # Top-level settings
     auth_enabled: bool = Field(default=True)

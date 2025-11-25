@@ -18,7 +18,10 @@ from oculus_operator.configs.tempo.receivers import (
     TempoZipkinConfig,
     TempoReceiversConfig,
 )
-from oculus_operator.configs.tempo.metrics_generator import TempoMetricsGeneratorConfig
+from oculus_operator.configs.tempo.metrics_generator import (
+    TempoMetricsGeneratorConfig,
+    TempoMetricsGeneratorFullConfig,
+)
 from oculus_operator.configs.tempo.distributor import TempoDistributorFullConfig
 from oculus_operator.configs.tempo.ingester import TempoIngesterFullConfig
 from oculus_operator.configs.tempo.querier import TempoQuerierFullConfig
@@ -47,5 +50,6 @@ __all__ = [
     "TempoIngesterFullConfig",
     "TempoQuerierFullConfig",
     "TempoCompactorFullConfig",
+    "TempoMetricsGeneratorFullConfig",
 ]
 

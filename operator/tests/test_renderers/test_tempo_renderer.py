@@ -80,12 +80,12 @@ class TestTempoRenderer:
             renderer.render("invalid-component")
     
     def test_namespace_in_consul_host(self, test_namespace, test_spec):
-        """Test that namespace is correctly used in Consul host."""
+        """Test that namespace is correctly used in memberlist configuration."""
         renderer = TempoRenderer(test_namespace, test_spec)
         yaml_output = renderer.render("distributor")
         
-        # Verify namespace is used in consul host
-        assert f"consul.{test_namespace}" in yaml_output
+        # Verify namespace is used in memberlist join members
+        assert f".{test_namespace}.svc.cluster.local" in yaml_output
     
     def test_bucket_name_from_spec(self, test_namespace, test_spec):
         """Test that bucket name is taken from spec."""
@@ -124,5 +124,6 @@ class TestTempoRenderer:
         assert config["target"] == "metrics-generator"
         assert "metrics_generator" in config
         # Should have remote write to Mimir
-        assert "remote_write" in config["metrics_generator"]["processor"]
+        assert "storage" in config["metrics_generator"]["processor"]
+        assert "remote_write" in config["metrics_generator"]["processor"]["storage"]
 

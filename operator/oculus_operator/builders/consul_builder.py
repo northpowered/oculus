@@ -3,7 +3,7 @@ Builder for Consul component resources.
 """
 
 import logging
-from typing import List, Any
+from typing import List, Any, Optional
 from oculus_operator.models import (
     OculusSpec,
     ResourceConfig,
@@ -19,7 +19,7 @@ from oculus_operator.generators import (
     RoleGenerator,
     RoleBindingGenerator,
 )
-from oculus_operator.templates import ConsulConfig
+from oculus_operator.renderers import ConsulRenderer
 from oculus_operator.k8s_models.configmap import ConfigMapSpec
 from oculus_operator.k8s_models.statefulset import StatefulSetSpec
 from oculus_operator.k8s_models.service import ServiceSpec, ServicePort
@@ -59,6 +59,7 @@ class ConsulBuilder(BaseComponentBuilder):
         self.sa_gen = ServiceAccountGenerator()
         self.role_gen = RoleGenerator()
         self.rb_gen = RoleBindingGenerator()
+        self.renderer: Optional[ConsulRenderer] = None
 
     def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
         """Build all Consul resources."""
@@ -67,6 +68,9 @@ class ConsulBuilder(BaseComponentBuilder):
         if not (spec.mimir.enabled or spec.loki.enabled or spec.tempo.enabled):
             self.logger.info("Consul not needed, skipping resource generation")
             return []
+
+        # Initialize renderer once
+        self.renderer = ConsulRenderer(namespace, spec)
 
         resources = []
         resources.extend(self._build_rbac(namespace, spec))
@@ -120,8 +124,7 @@ class ConsulBuilder(BaseComponentBuilder):
     def _build_configmap(self, namespace: str, spec: OculusSpec) -> Any:
         """Build Consul ConfigMap."""
         labels = self.get_base_labels()
-        config_template = ConsulConfig()
-        config_json = config_template.render(namespace, spec)
+        config_json = self.renderer.render("server")
 
         configmap_spec = ConfigMapSpec(
             name=f"{self.component_name}-config",

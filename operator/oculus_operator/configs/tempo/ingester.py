@@ -1,5 +1,6 @@
 """Tempo Ingester configuration."""
 
+from typing import Literal
 from pydantic import Field, field_validator
 import re
 from oculus_operator.configs.base import BaseConfig
@@ -39,6 +40,12 @@ class TempoIngesterFullConfig(BaseConfig):
     """Complete Tempo Ingester configuration."""
 
     namespace: str = Field(..., exclude=True)
+
+    # Component target
+    target: Literal["ingester"] = "ingester"
+
+    # Top-level settings
+    multitenancy_enabled: bool = Field(default=True)
 
     server: TempoServerConfig = Field(default_factory=TempoServerConfig)
 

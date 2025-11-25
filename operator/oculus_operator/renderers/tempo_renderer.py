@@ -7,6 +7,7 @@ from oculus_operator.configs.tempo import (
     TempoIngesterFullConfig,
     TempoQuerierFullConfig,
     TempoCompactorFullConfig,
+    TempoMetricsGeneratorFullConfig,
 )
 
 
@@ -15,6 +16,7 @@ TempoComponent = Literal[
     "ingester",
     "querier",
     "compactor",
+    "metrics-generator",
 ]
 
 
@@ -32,6 +34,8 @@ class TempoRenderer(ConfigRenderer):
                 return self._render_querier()
             case "compactor":
                 return self._render_compactor()
+            case "metrics-generator":
+                return self._render_metrics_generator()
             case _:
                 raise ValueError(f"Unknown Tempo component: {component}")
 
@@ -64,6 +68,15 @@ class TempoRenderer(ConfigRenderer):
 
     def _render_compactor(self) -> str:
         config = TempoCompactorFullConfig.from_oculus_spec(
+            namespace=self.namespace,
+            s3_endpoint=self.get_s3_endpoint(),
+            bucket_name=self.get_bucket_name("tempo", "tempo-data"),
+            s3_region=self.get_s3_region(),
+        )
+        return config.to_yaml()
+
+    def _render_metrics_generator(self) -> str:
+        config = TempoMetricsGeneratorFullConfig.from_oculus_spec(
             namespace=self.namespace,
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("tempo", "tempo-data"),

@@ -222,10 +222,10 @@ class TestGrafanaDatasourcesConfig:
         )
 
         tempo = next(ds for ds in config.datasources if ds.name == "Tempo")
-        assert tempo.jsonData.tracesToLogs is not None
-        assert tempo.jsonData.tracesToLogs.datasourceUid == "loki"
-        assert "job" in tempo.jsonData.tracesToLogs.tags
-        assert "namespace" in tempo.jsonData.tracesToLogs.tags
+        assert tempo.jsonData.tracesToLogsV2 is not None
+        assert tempo.jsonData.tracesToLogsV2.datasourceUid == "loki"
+        assert "job" in tempo.jsonData.tracesToLogsV2.tags
+        assert "namespace" in tempo.jsonData.tracesToLogsV2.tags
 
     def test_tempo_traces_to_metrics(self):
         """Test Tempo traces to metrics correlation."""
@@ -303,7 +303,7 @@ class TestGrafanaDatasourcesConfig:
         # Check Tempo structure
         tempo = next(ds for ds in parsed["datasources"] if ds["name"] == "Tempo")
         assert "jsonData" in tempo
-        assert "tracesToLogs" in tempo["jsonData"]
+        assert "tracesToLogsV2" in tempo["jsonData"]
         assert "tracesToMetrics" in tempo["jsonData"]
 
 
@@ -407,7 +407,7 @@ class TestGrafanaCorrelations:
         config = GrafanaDatasourcesConfig.for_namespace(namespace="test")
         tempo = next(ds for ds in config.datasources if ds.name == "Tempo")
 
-        assert tempo.jsonData.tracesToLogs.datasourceUid == "loki"
+        assert tempo.jsonData.tracesToLogsV2.datasourceUid == "loki"
 
     def test_tempo_to_mimir_correlation(self):
         """Test that Tempo can correlate to Mimir."""

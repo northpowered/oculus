@@ -500,14 +500,16 @@ If issues are discovered:
 
 ## Timeline Summary
 
-| Week | Phase | Deliverables |
-|------|-------|--------------|
-| 1-2 | Config Models | Mimir, Loki, Tempo, Grafana config models |
-| 3 | Renderers | All component renderers |
-| 4 | Integration | Updated builders using renderers |
-| 5 | CRD Alignment | Synchronized CRD and models |
-| 6 | Validation | Upstream-aligned validators |
-| 7 | Testing | Full test suite |
-| 8 | Traefik & Consul | Gateway and Consul config models |
-| 9 | Documentation | Complete documentation (final stage) |
+| Week | Phase | Prompts | Deliverables |
+|------|-------|---------|--------------|
+| 1-2 | Config Models | 01-04 | Mimir, Loki, Tempo, Grafana config models |
+| 3 | Renderers | 05 | All component renderers |
+| 4 | Validation | 06 | Upstream-aligned validators |
+| 5 | CRD Alignment | 07 | Synchronized CRD and models |
+| 6 | Testing | 08 | Full test suite |
+| 7 | Gateway & Consul | 09-10 | Traefik and Consul config models |
+| 8 | Documentation | 11 | API docs, migration guide |
+| 9 | Builder Integration | 12 | Migrate builders to use renderers |
+| 10 | Test Fixes | 13 | Fix failing regression tests |
+| 11 | Cleanup | 14 | Remove old templates, finalize
 

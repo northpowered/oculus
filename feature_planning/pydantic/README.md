@@ -68,17 +68,20 @@ feature_planning/pydantic/
 ├── CHECKLIST.md                 # Progress tracking
 ├── CONFIG_VALIDATION.md         # Upstream config reference analysis
 └── prompts/
-    ├── 01_mimir_config_models.md
-    ├── 02_loki_config_models.md
-    ├── 03_tempo_config_models.md
-    ├── 04_grafana_config_models.md
-    ├── 05_template_refactoring.md
-    ├── 06_validation_enhancement.md
-    ├── 07_crd_alignment.md
-    ├── 08_testing.md
+    ├── 01_mimir_config_models.md     # Mimir Pydantic models
+    ├── 02_loki_config_models.md      # Loki Pydantic models
+    ├── 03_tempo_config_models.md     # Tempo Pydantic models
+    ├── 04_grafana_config_models.md   # Grafana Pydantic models
+    ├── 05_template_refactoring.md    # Renderer infrastructure
+    ├── 06_validation_enhancement.md  # Validators
+    ├── 07_crd_alignment.md           # CRD synchronization
+    ├── 08_testing.md                 # Unit tests
     ├── 09_traefik_config_models.md   # Gateway/Traefik configs
     ├── 10_consul_config_models.md    # Consul KV store configs
-    └── 11_documentation.md           # Final stage - comprehensive docs
+    ├── 11_documentation.md           # API documentation
+    ├── 12_builder_integration.md     # Migrate builders to renderers
+    ├── 13_fix_failing_tests.md       # Fix regression tests
+    └── 14_cleanup.md                 # Remove old templates, finalize
 ```
 
 ## Key Benefits
