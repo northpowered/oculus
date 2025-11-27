@@ -135,6 +135,31 @@ class TestMimirDistributorConfig:
         assert config_dict["multitenancy_enabled"] is False
         assert "namespace" not in config_dict  # Excluded field
 
+    def test_distributor_ring_has_no_replication_factor(self):
+        """Distributor ring should NOT have replication_factor, num_tokens, final_sleep."""
+        config = MimirDistributorFullConfig.from_oculus_spec(
+            namespace="test",
+            multitenancy_enabled=True,
+            s3_endpoint="${S3_ENDPOINT}",
+            bucket_name="${MIMIR_BUCKET_NAME:-mimir-data}",
+            s3_region="${S3_REGION:-us-east-1}",
+        )
+        
+        yaml_output = config.to_yaml()
+        parsed = yaml.safe_load(yaml_output)
+        
+        distributor_ring = parsed["distributor"]["ring"]
+        
+        # These should NOT be present
+        assert "replication_factor" not in distributor_ring
+        assert "num_tokens" not in distributor_ring
+        assert "final_sleep" not in distributor_ring
+        
+        # These SHOULD be present
+        assert "kvstore" in distributor_ring
+        assert "heartbeat_period" in distributor_ring
+        assert "heartbeat_timeout" in distributor_ring
+
 
 class TestMimirIngesterConfig:
     """Test Mimir Ingester configuration."""
@@ -180,7 +205,7 @@ class TestMimirQuerierConfig:
         config = MimirQuerierFullConfig.from_oculus_spec(
             namespace="oculus-test",
             multitenancy_enabled=True,
-            s3_endpoint="http://minio:9000",
+            s3_endpoint="http://mimir:9000",
             bucket_name="mimir-data",
             s3_region="us-east-1",
         )
@@ -188,13 +213,15 @@ class TestMimirQuerierConfig:
         assert config.target == "querier"
         assert config.querier.max_concurrent == 16
         assert config.querier.timeout == "2m"
-        assert "mimir-query-frontend.oculus-test" in config.frontend_worker.frontend_address
-        assert config.frontend_worker.parallelism == 4
+        # Mimir 3.0 uses frontend_worker.scheduler_address
+        assert "mimir-query-scheduler.oculus-test" in (
+            config.frontend_worker.scheduler_address
+        )
         assert config.limits.max_query_parallelism == 16
         assert config.limits.max_cache_freshness == "10m"
 
-    def test_frontend_worker_config(self):
-        """Test frontend worker configuration."""
+    def test_frontend_worker_scheduler_address(self):
+        """Test frontend worker scheduler address configuration."""
         config = MimirQuerierFullConfig.from_oculus_spec(
             namespace="test-ns",
             multitenancy_enabled=True,
@@ -203,7 +230,32 @@ class TestMimirQuerierConfig:
             s3_region="us-east-1",
         )
 
-        assert config.frontend_worker.grpc_client_config.max_send_msg_size == 104857600
+        # Scheduler address should be in frontend_worker section
+        assert config.frontend_worker.scheduler_address is not None
+        assert "mimir-query-scheduler" in (
+            config.frontend_worker.scheduler_address
+        )
+
+    def test_yaml_uses_frontend_worker_scheduler_address(self):
+        """Test YAML uses frontend_worker.scheduler_address (Mimir 3.0)."""
+        config = MimirQuerierFullConfig.from_oculus_spec(
+            namespace="test",
+            multitenancy_enabled=True,
+            s3_endpoint="${S3_ENDPOINT}",
+            bucket_name="${MIMIR_BUCKET_NAME:-mimir-data}",
+            s3_region="${S3_REGION:-us-east-1}",
+        )
+
+        yaml_output = config.to_yaml()
+        parsed = yaml.safe_load(yaml_output)
+
+        # Mimir 3.0 uses 'frontend_worker.scheduler_address'
+        assert "frontend_worker" in parsed
+        assert "scheduler_address" in parsed["frontend_worker"]
+        # Should contain query-scheduler, not query-frontend
+        assert "query-scheduler" in (
+            parsed["frontend_worker"]["scheduler_address"]
+        )
 
 
 class TestMimirQueryFrontendConfig:

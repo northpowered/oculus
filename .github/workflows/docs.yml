@@ -1,0 +1,129 @@
+name: Documentation
+
+on:
+  push:
+    branches: [main, master, prototype-init]
+    paths:
+      - 'operator/docs/**'
+      - 'operator/pyproject.toml'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'operator/docs/**'
+      - 'operator/pyproject.toml'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+      
+      - name: Build documentation
+        run: |
+          cd operator
+          uv run --group docs mkdocs build --config-file docs/mkdocs.yml --strict
+      
+      - name: Check documentation size
+        run: |
+          cd operator/docs
+          echo "Documentation size:"
+          du -sh site
+          echo ""
+          echo "Number of HTML pages:"
+          find site -name "*.html" | wc -l
+      
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation
+          path: operator/docs/site
+          retention-days: 30
+
+  # Optional: Deploy to GitHub Pages
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+      
+      - name: Deploy to GitHub Pages
+        run: |
+          cd operator
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          uv run --group docs mkdocs gh-deploy --config-file docs/mkdocs.yml --force
+
+  # Link checking job (runs separately, allowed to fail)
+  link-check:
+    name: Check Links
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+      
+      - name: Build documentation
+        run: |
+          cd operator
+          uv run --group docs mkdocs build --config-file docs/mkdocs.yml --site-dir /tmp/docs-check
+      
+      - name: Check internal links
+        run: |
+          cd operator/docs
+          echo "Checking for broken internal links..."
+          # Basic check - verify key pages exist
+          test -f /tmp/docs-check/index.html
+          test -f /tmp/docs-check/user-guide/index.html
+          test -f /tmp/docs-check/api-reference/index.html
+          test -f /tmp/docs-check/ru/index.html
+          echo "✓ Key pages exist"
+

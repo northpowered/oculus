@@ -58,4 +58,6 @@ class LokiCommonConfig(BaseConfig):
     storage: LokiCommonStorageConfig
     replication_factor: int = Field(default=3, ge=1)
     ring: LokiRingConfig
+    # Compactor address for query filtering and deletes
+    compactor_address: Optional[str] = Field(default=None)
 

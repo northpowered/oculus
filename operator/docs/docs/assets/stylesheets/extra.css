@@ -1,0 +1,62 @@
+/* Oculus Documentation Custom Styles */
+
+:root {
+  --md-primary-fg-color: #1a73e8;
+  --md-primary-fg-color--light: #4285f4;
+  --md-primary-fg-color--dark: #1557b0;
+  --md-accent-fg-color: #ff5252;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #4285f4;
+  --md-primary-fg-color--light: #5c9aff;
+  --md-primary-fg-color--dark: #2962ff;
+}
+
+/* Custom code block styling */
+.md-typeset pre > code {
+  font-size: 0.85em;
+}
+
+/* Custom admonition for Oculus-specific notes */
+.md-typeset .admonition.oculus,
+.md-typeset details.oculus {
+  border-color: #1a73e8;
+}
+
+.md-typeset .oculus > .admonition-title,
+.md-typeset .oculus > summary {
+  background-color: rgba(26, 115, 232, 0.1);
+}
+
+.md-typeset .oculus > .admonition-title::before,
+.md-typeset .oculus > summary::before {
+  background-color: #1a73e8;
+  -webkit-mask-image: var(--md-admonition-icon--info);
+  mask-image: var(--md-admonition-icon--info);
+}
+
+/* Table improvements */
+.md-typeset table:not([class]) {
+  font-size: 0.85em;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--md-primary-fg-color--light);
+  color: white;
+}
+
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+  background-color: var(--md-primary-fg-color--dark);
+}
+
+/* Navigation improvements */
+.md-nav__title {
+  font-weight: 600;
+}
+
+/* Footer styling */
+.md-footer {
+  margin-top: 2rem;
+}
+

@@ -25,27 +25,23 @@ class MimirQuerierSettings(BaseConfig):
     timeout: str = Field(default="2m")
 
 
-class MimirGRPCClientConfig(BaseConfig):
-    """gRPC client configuration."""
-
-    max_send_msg_size: int = Field(default=104857600, ge=0)
-
-
 class MimirFrontendWorkerConfig(BaseConfig):
-    """Frontend worker configuration."""
+    """Frontend worker configuration for Mimir 3.0.
+    
+    In Mimir 3.0, queriers connect to the query-scheduler
+    (not directly to query-frontend).
+    """
 
-    frontend_address: str = Field(...)
-    parallelism: int = Field(default=4, ge=1)
-    grpc_client_config: MimirGRPCClientConfig = Field(
-        default_factory=lambda: MimirGRPCClientConfig(max_send_msg_size=104857600)
-    )
+    # Address of the query-scheduler
+    scheduler_address: str = Field(...)
 
 
 class MimirQuerierFullConfig(BaseConfig):
     """Complete Mimir Querier configuration."""
 
     # Metadata
-    namespace: str = Field(..., exclude=True)  # Used for computed fields, not serialized
+    # Used for computed fields, not serialized
+    namespace: str = Field(..., exclude=True)
 
     target: Literal["querier"] = "querier"
 
@@ -54,8 +50,11 @@ class MimirQuerierFullConfig(BaseConfig):
         default_factory=MimirActivityTrackerConfig
     )
 
-    querier: MimirQuerierSettings = Field(default_factory=MimirQuerierSettings)
+    querier: MimirQuerierSettings = Field(
+        default_factory=MimirQuerierSettings
+    )
 
+    # Mimir 3.0: Frontend worker to connect to query-scheduler
     frontend_worker: MimirFrontendWorkerConfig
 
     memberlist: MimirMemberlistConfig
@@ -79,9 +78,15 @@ class MimirQuerierFullConfig(BaseConfig):
         return cls(
             namespace=namespace,
             multitenancy_enabled=multitenancy_enabled,
+            querier=MimirQuerierSettings(
+                max_concurrent=16,
+                timeout="2m",
+            ),
             frontend_worker=MimirFrontendWorkerConfig(
-                frontend_address=f"mimir-query-frontend.{namespace}.svc.cluster.local:9095",
-                parallelism=4,
+                scheduler_address=(
+                    f"mimir-query-scheduler.{namespace}."
+                    f"svc.cluster.local:9095"
+                ),
             ),
             memberlist=MimirMemberlistConfig(
                 node_name="mimir-querier",
@@ -89,14 +94,20 @@ class MimirQuerierFullConfig(BaseConfig):
                 abort_if_cluster_join_fails=False,
                 bind_addr=["0.0.0.0"],
                 bind_port=7946,
-                join_members=[f"mimir-querier.{namespace}.svc.cluster.local:7946"],
+                join_members=[
+                    f"mimir-querier.{namespace}.svc.cluster.local:7946"
+                ],
             ),
             blocks_storage=MimirBlocksStorageConfig(
                 backend="s3",
-                bucket_store=MimirBucketStoreConfig(sync_dir="/data/tsdb-sync"),
+                bucket_store=MimirBucketStoreConfig(
+                    sync_dir="/data/tsdb-sync"
+                ),
                 s3=MimirS3Config(
                     endpoint=s3_endpoint or "${S3_ENDPOINT}",
-                    bucket_name=bucket_name or "${MIMIR_BUCKET_NAME:-mimir-data}",
+                    bucket_name=(
+                        bucket_name or "${MIMIR_BUCKET_NAME:-mimir-data}"
+                    ),
                     region=s3_region or "${S3_REGION:-us-east-1}",
                 ),
             ),
@@ -105,7 +116,9 @@ class MimirQuerierFullConfig(BaseConfig):
                     backend="s3",
                     s3=MimirS3Config(
                         endpoint=s3_endpoint or "${S3_ENDPOINT}",
-                        bucket_name=bucket_name or "${MIMIR_BUCKET_NAME:-mimir-data}",
+                        bucket_name=(
+                            bucket_name or "${MIMIR_BUCKET_NAME:-mimir-data}"
+                        ),
                         region=s3_region or "${S3_REGION:-us-east-1}",
                     ),
                 ),
@@ -115,4 +128,3 @@ class MimirQuerierFullConfig(BaseConfig):
                 max_cache_freshness="10m",
             ),
         )
-

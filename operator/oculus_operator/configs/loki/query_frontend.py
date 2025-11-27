@@ -29,6 +29,9 @@ class LokiFrontendSettings(BaseConfig):
 
     # Frontend worker configuration
     compress_responses: bool = Field(default=True)
+    # Compactor address for query filtering and deletes
+    # Uses gRPC port 9095 for compactor communication
+    tail_proxy_url: Optional[str] = Field(default=None)
 
 
 class LokiQueryFrontendFullConfig(BaseConfig):
@@ -90,6 +93,7 @@ class LokiQueryFrontendFullConfig(BaseConfig):
                         consul=LokiConsulConfig(host=consul_host),
                     ),
                 ),
+                compactor_address=f"http://loki-compactor.{namespace}.svc.cluster.local:3100",
             ),
             storage_config=LokiStorageConfig(
                 tsdb_shipper=LokiTSDBShipperConfig(

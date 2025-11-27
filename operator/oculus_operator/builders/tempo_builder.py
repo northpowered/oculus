@@ -3,7 +3,7 @@ Builder for Tempo component resources.
 """
 
 import logging
-from typing import List, Any, Dict
+from typing import List, Any, Dict, Optional
 from oculus_operator.models import OculusSpec, ResourceConfig, ResourceRequests, ResourceLimits
 from oculus_operator.builders.base import BaseComponentBuilder
 from oculus_operator.generators import (
@@ -15,12 +15,7 @@ from oculus_operator.generators import (
     RoleGenerator,
     RoleBindingGenerator,
 )
-from oculus_operator.templates import (
-    TempoDistributorConfig,
-    TempoIngesterConfig,
-    TempoQuerierConfig,
-    TempoCompactorConfig,
-)
+from oculus_operator.renderers import TempoRenderer
 from oculus_operator.k8s_models.configmap import ConfigMapSpec
 from oculus_operator.k8s_models.deployment import DeploymentSpec, PodTemplateSpec
 from oculus_operator.k8s_models.statefulset import StatefulSetSpec
@@ -61,12 +56,16 @@ class TempoBuilder(BaseComponentBuilder):
         self.sa_gen = ServiceAccountGenerator()
         self.role_gen = RoleGenerator()
         self.rb_gen = RoleBindingGenerator()
+        self.renderer: Optional[TempoRenderer] = None
 
     def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
         """Build all Tempo resources."""
         if not self.is_enabled(spec):
             self.logger.info("Tempo is disabled, skipping resource generation")
             return []
+
+        # Initialize renderer once
+        self.renderer = TempoRenderer(namespace, spec)
 
         resources = []
         resources.extend(self._build_rbac(namespace, spec))
@@ -111,8 +110,7 @@ class TempoBuilder(BaseComponentBuilder):
         labels = self.get_base_labels(microservice)
         selector = self.get_selector_labels(microservice)
 
-        config_template = TempoDistributorConfig()
-        config_yaml = config_template.render(namespace, spec)
+        config_yaml = self.renderer.render("distributor")
         configmap = self._build_configmap(namespace, f"{self.component_name}-{microservice}-config", labels, config_yaml)
         deployment = self._build_deployment(namespace, f"{self.component_name}-{microservice}", labels, selector, microservice, spec, self.get_replicas(spec))
         service = self._build_service(namespace, f"{self.component_name}-{microservice}", labels, selector, [{"name": "http", "port": 3200, "targetPort": 3200}, {"name": "grpc", "port": 9095, "targetPort": 9095}])
@@ -125,8 +123,7 @@ class TempoBuilder(BaseComponentBuilder):
         labels = self.get_base_labels(microservice)
         selector = self.get_selector_labels(microservice)
 
-        config_template = TempoIngesterConfig()
-        config_yaml = config_template.render(namespace, spec)
+        config_yaml = self.renderer.render("ingester")
         configmap = self._build_configmap(namespace, f"{self.component_name}-{microservice}-config", labels, config_yaml)
         statefulset = self._build_statefulset(namespace, f"{self.component_name}-{microservice}", labels, selector, microservice, spec, self.get_replicas(spec))
         service = self._build_service(namespace, f"{self.component_name}-{microservice}", labels, selector, [{"name": "http", "port": 3200, "targetPort": 3200}, {"name": "grpc", "port": 9095, "targetPort": 9095}])
@@ -139,8 +136,7 @@ class TempoBuilder(BaseComponentBuilder):
         labels = self.get_base_labels(microservice)
         selector = self.get_selector_labels(microservice)
 
-        config_template = TempoQuerierConfig()
-        config_yaml = config_template.render(namespace, spec)
+        config_yaml = self.renderer.render("querier")
         configmap = self._build_configmap(namespace, f"{self.component_name}-{microservice}-config", labels, config_yaml)
         deployment = self._build_deployment(namespace, f"{self.component_name}-{microservice}", labels, selector, microservice, spec, self.get_replicas(spec))
         service = self._build_service(namespace, f"{self.component_name}-{microservice}", labels, selector, [{"name": "http", "port": 3200, "targetPort": 3200}, {"name": "grpc", "port": 9095, "targetPort": 9095}])
@@ -153,8 +149,7 @@ class TempoBuilder(BaseComponentBuilder):
         labels = self.get_base_labels(microservice)
         selector = self.get_selector_labels(microservice)
 
-        config_template = TempoCompactorConfig()
-        config_yaml = config_template.render(namespace, spec)
+        config_yaml = self.renderer.render("compactor")
         configmap = self._build_configmap(namespace, f"{self.component_name}-{microservice}-config", labels, config_yaml)
         statefulset = self._build_statefulset(namespace, f"{self.component_name}-{microservice}", labels, selector, microservice, spec, self.get_replicas(spec))
         service = self._build_service(namespace, f"{self.component_name}-{microservice}", labels, selector, [{"name": "http", "port": 3200, "targetPort": 3200}, {"name": "grpc", "port": 9095, "targetPort": 9095}])

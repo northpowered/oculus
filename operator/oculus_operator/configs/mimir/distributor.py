@@ -6,7 +6,7 @@ from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.mimir.common import (
     MimirServerConfig,
     MimirActivityTrackerConfig,
-    MimirRingConfig,
+    MimirDistributorRingConfig,
     MimirKVStoreConfig,
     MimirConsulConfig,
 )
@@ -24,7 +24,7 @@ class MimirDistributorSettings(BaseConfig):
     """Distributor-specific settings."""
 
     pool: MimirDistributorPoolConfig = Field(default_factory=MimirDistributorPoolConfig)
-    ring: MimirRingConfig
+    ring: MimirDistributorRingConfig
 
 
 class MimirDistributorFullConfig(BaseConfig):
@@ -63,7 +63,7 @@ class MimirDistributorFullConfig(BaseConfig):
             namespace=namespace,
             multitenancy_enabled=multitenancy_enabled,
             distributor=MimirDistributorSettings(
-                ring=MimirRingConfig(
+                ring=MimirDistributorRingConfig(
                     kvstore=MimirKVStoreConfig(
                         store="consul",
                         consul=MimirConsulConfig(host=consul_host),

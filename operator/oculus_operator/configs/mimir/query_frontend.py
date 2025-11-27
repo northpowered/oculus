@@ -1,6 +1,6 @@
 """Mimir Query Frontend configuration."""
 
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.mimir.common import (
@@ -17,7 +17,12 @@ from oculus_operator.configs.mimir.storage import (
 class MimirFrontendSettings(BaseConfig):
     """Frontend-specific settings."""
 
+    # Address where queriers can connect to this frontend via gRPC
+    address: Optional[str] = Field(default=None)
     query_stats_enabled: bool = Field(default=True)
+    # Mimir 3.0: Scheduler address for connecting to query-scheduler
+    scheduler_address: Optional[str] = Field(default=None)
+
 
 
 class MimirQueryFrontendFullConfig(BaseConfig):
@@ -52,6 +57,14 @@ class MimirQueryFrontendFullConfig(BaseConfig):
         return cls(
             namespace=namespace,
             multitenancy_enabled=multitenancy_enabled,
+            frontend=MimirFrontendSettings(
+                address=f"mimir-query-frontend.{namespace}.svc.cluster.local:9095",
+                query_stats_enabled=True,
+                scheduler_address=(
+                    f"mimir-query-scheduler.{namespace}."
+                    f"svc.cluster.local:9095"
+                ),
+            ),
             common=MimirCommonConfig(
                 storage=MimirStorageConfig(
                     backend="s3",

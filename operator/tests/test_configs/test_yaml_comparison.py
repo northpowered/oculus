@@ -158,9 +158,9 @@ class TestQuerierYAMLComparison:
         assert new_parsed["querier"]["max_concurrent"] == 16
         assert new_parsed["querier"]["timeout"] == "2m"
 
-        # Check frontend_worker
-        assert "frontend_worker" in new_parsed
-        assert new_parsed["frontend_worker"]["parallelism"] == 4
+        # Check worker
+        assert "worker" in new_parsed
+        assert new_parsed["worker"]["parallelism"] == 4
 
 
 class TestQueryFrontendYAMLComparison:

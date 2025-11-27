@@ -174,8 +174,8 @@ querier:
   max_concurrent: 16
   timeout: 2m
 
-# Frontend worker configuration (connect to query-frontend)
-frontend_worker:
+# Worker configuration (connect to query-frontend)
+worker:
   frontend_address: mimir-query-frontend.{namespace}.svc.cluster.local:9095
   parallelism: 4
   grpc_client_config:

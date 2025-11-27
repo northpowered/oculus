@@ -22,10 +22,10 @@ class ConsulRenderer(ConfigRenderer):
     def _render_server(self) -> str:
         """Render Consul server configuration."""
         # Get replicas from consul config if specified,
-        # otherwise default to 3
+        # otherwise default to 3 (proper quorum for production)
         replicas = 3
         if self.spec.consul and hasattr(self.spec.consul, "replicas"):
-            replicas = self.spec.consul.replicas
+            replicas = self.spec.consul.replicas or 3
 
         # Check if ACL should be enabled (typically disabled for simplicity)
         acl_enabled = False

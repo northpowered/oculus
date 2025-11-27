@@ -152,12 +152,20 @@ class ConsulServerConfig(BaseConfig):
     def from_oculus_spec(
         cls,
         namespace: str,
-        replicas: int = 3,
+        replicas: int = 3,  # Default to 3 for proper quorum (use 1 for dev if needed)
         datacenter: str = "oculus",
         acl_enabled: bool = False,
         enable_telemetry: bool = True,
     ) -> "ConsulServerConfig":
-        """Create config from OculusSpec parameters."""
+        """Create config from OculusSpec parameters.
+        
+        Args:
+            namespace: Kubernetes namespace
+            replicas: Number of Consul server replicas (default 3 for quorum; use 1 for dev)
+            datacenter: Consul datacenter name
+            acl_enabled: Enable ACL
+            enable_telemetry: Enable Prometheus telemetry
+        """
         # Build retry_join list using headless service DNS
         retry_join = [
             f"consul-{i}.consul-headless.{namespace}.svc.cluster.local"

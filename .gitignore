@@ -41,3 +41,10 @@ htmlcov/
 .tox/
 *.cover
 .hypothesis/
+
+# Documentation
+operator/docs/site/
+operator/docs/.venv/
+operator/docs/__pycache__/
+operator/docs/.cache/
+*.pyc

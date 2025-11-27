@@ -86,6 +86,7 @@ class LokiQuerierFullConfig(BaseConfig):
                         consul=LokiConsulConfig(host=consul_host),
                     ),
                 ),
+                compactor_address=f"http://loki-compactor.{namespace}.svc.cluster.local:3100",
             ),
             storage_config=LokiStorageConfig(
                 tsdb_shipper=LokiTSDBShipperConfig(

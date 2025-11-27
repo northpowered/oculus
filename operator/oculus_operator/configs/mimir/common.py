@@ -37,15 +37,32 @@ class MimirKVStoreConfig(BaseConfig):
     consul: Optional[MimirConsulConfig] = Field(default=None)
 
 
-class MimirRingConfig(BaseConfig):
-    """Ring configuration for Mimir components."""
-
+class MimirDistributorRingConfig(BaseConfig):
+    """Ring configuration for Mimir Distributor.
+    
+    NOTE: Distributor ring does NOT support replication_factor, num_tokens, final_sleep.
+    These are ingester-specific settings.
+    """
     kvstore: MimirKVStoreConfig
     heartbeat_period: str = Field(default="15s")
     heartbeat_timeout: str = Field(default="1m")
-    replication_factor: int = Field(default=3, ge=1)
+
+
+class MimirIngesterRingConfig(BaseConfig):
+    """Ring configuration for Mimir Ingester.
+    
+    Ingester ring supports the full set of ring configuration options.
+    """
+    kvstore: MimirKVStoreConfig
+    heartbeat_period: str = Field(default="15s")
+    heartbeat_timeout: str = Field(default="1m")
+    replication_factor: int = Field(default=1, ge=1)  # Changed from 3 to 1 for dev
     num_tokens: int = Field(default=512, ge=1)
     final_sleep: str = Field(default="0s")
+
+
+# Keep MimirRingConfig as alias for backward compatibility during migration
+MimirRingConfig = MimirIngesterRingConfig
 
 
 class MimirMemberlistConfig(BaseConfig):

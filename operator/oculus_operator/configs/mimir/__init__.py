@@ -17,11 +17,20 @@ from oculus_operator.configs.mimir.storage import (
     MimirCommonConfig,
 )
 from oculus_operator.configs.mimir.limits import MimirLimitsConfig
-from oculus_operator.configs.mimir.distributor import MimirDistributorFullConfig
+from oculus_operator.configs.mimir.distributor import (
+    MimirDistributorFullConfig,
+)
 from oculus_operator.configs.mimir.ingester import MimirIngesterFullConfig
 from oculus_operator.configs.mimir.querier import MimirQuerierFullConfig
-from oculus_operator.configs.mimir.query_frontend import MimirQueryFrontendFullConfig
-from oculus_operator.configs.mimir.store_gateway import MimirStoreGatewayFullConfig
+from oculus_operator.configs.mimir.query_frontend import (
+    MimirQueryFrontendFullConfig,
+)
+from oculus_operator.configs.mimir.query_scheduler import (
+    MimirQuerySchedulerFullConfig,
+)
+from oculus_operator.configs.mimir.store_gateway import (
+    MimirStoreGatewayFullConfig,
+)
 from oculus_operator.configs.mimir.compactor import MimirCompactorFullConfig
 
 __all__ = [
@@ -46,7 +55,9 @@ __all__ = [
     "MimirIngesterFullConfig",
     "MimirQuerierFullConfig",
     "MimirQueryFrontendFullConfig",
+    "MimirQuerySchedulerFullConfig",
     "MimirStoreGatewayFullConfig",
     "MimirCompactorFullConfig",
 ]
+
 

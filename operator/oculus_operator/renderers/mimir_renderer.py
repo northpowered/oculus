@@ -7,6 +7,7 @@ from oculus_operator.configs.mimir import (
     MimirIngesterFullConfig,
     MimirQuerierFullConfig,
     MimirQueryFrontendFullConfig,
+    MimirQuerySchedulerFullConfig,
     MimirStoreGatewayFullConfig,
     MimirCompactorFullConfig,
 )
@@ -17,6 +18,7 @@ MimirComponent = Literal[
     "ingester",
     "querier",
     "query-frontend",
+    "query-scheduler",
     "store-gateway",
     "compactor",
 ]
@@ -44,6 +46,8 @@ class MimirRenderer(ConfigRenderer):
                 return self._render_querier()
             case "query-frontend":
                 return self._render_query_frontend()
+            case "query-scheduler":
+                return self._render_query_scheduler()
             case "store-gateway":
                 return self._render_store_gateway()
             case "compactor":
@@ -92,6 +96,14 @@ class MimirRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("mimir", "mimir-data"),
             s3_region=self.get_s3_region(),
+        )
+        return config.to_yaml()
+
+    def _render_query_scheduler(self) -> str:
+        """Render query-scheduler configuration."""
+        config = MimirQuerySchedulerFullConfig.from_oculus_spec(
+            namespace=self.namespace,
+            multitenancy_enabled=self.get_multitenancy_enabled(),
         )
         return config.to_yaml()
 

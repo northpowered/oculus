@@ -140,10 +140,10 @@ class ConsulBuilder(BaseComponentBuilder):
         labels = self.get_base_labels()
         selector = self.get_selector_labels()
 
-        # Get replicas from minio config or default to 3
+        # Get replicas from consul config or default to 3 for proper quorum
         replicas = 3
-        if spec.minio and spec.minio.replicas:
-            replicas = spec.minio.replicas
+        if spec.consul and hasattr(spec.consul, 'replicas'):
+            replicas = spec.consul.replicas or 3
 
         component_config = self._get_component_config(spec)
         resources = (
