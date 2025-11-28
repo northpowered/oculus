@@ -38,6 +38,13 @@ from oculus_operator.k8s_models.rbac import (
     RoleRef,
     Subject,
 )
+from oculus_operator.k8s_models.ingress import (
+    IngressSpec,
+    IngressRule,
+    IngressPath,
+    IngressServiceBackend,
+    IngressTLS,
+)
 
 __all__ = [
     # Base models
@@ -75,5 +82,11 @@ __all__ = [
     "RoleBindingSpec",
     "RoleRef",
     "Subject",
+    # Ingress models
+    "IngressSpec",
+    "IngressRule",
+    "IngressPath",
+    "IngressServiceBackend",
+    "IngressTLS",
 ]
 

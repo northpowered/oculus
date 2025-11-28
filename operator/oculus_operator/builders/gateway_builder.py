@@ -3,7 +3,8 @@ Builder for Gateway component resources.
 """
 
 import logging
-from typing import List, Any, Dict, Optional
+from typing import List, Any, Optional
+from kubernetes import client
 from oculus_operator.models import (
     OculusSpec,
     ResourceConfig,
@@ -22,6 +23,7 @@ from oculus_operator.generators import (
     ServiceAccountGenerator,
     RoleGenerator,
     RoleBindingGenerator,
+    IngressGenerator,
 )
 from oculus_operator.k8s_models.configmap import ConfigMapSpec
 from oculus_operator.k8s_models.deployment import DeploymentSpec, PodTemplateSpec
@@ -46,6 +48,13 @@ from oculus_operator.k8s_models.base import (
     ProbeConfig,
     HTTPGetAction,
 )
+from oculus_operator.k8s_models.ingress import (
+    IngressSpec,
+    IngressRule,
+    IngressPath,
+    IngressServiceBackend,
+    IngressTLS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +71,7 @@ class GatewayBuilder(BaseComponentBuilder):
         self.sa_gen = ServiceAccountGenerator()
         self.role_gen = RoleGenerator()
         self.rb_gen = RoleBindingGenerator()
+        self.ingress_gen = IngressGenerator()
 
     def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
         """Build all Gateway resources."""
@@ -356,7 +366,9 @@ class GatewayBuilder(BaseComponentBuilder):
         template = TraefikDynamicConfigTemplate()
         return template.render(namespace, spec)
 
-    def _build_ingress(self, namespace: str, spec: OculusSpec) -> Optional[Dict]:
+    def _build_ingress(
+        self, namespace: str, spec: OculusSpec
+    ) -> Optional[client.V1Ingress]:
         """
         Build Kubernetes Ingress resource for Gateway.
 
@@ -368,7 +380,7 @@ class GatewayBuilder(BaseComponentBuilder):
             spec: OculusSpec with platform configuration
 
         Returns:
-            Ingress resource dictionary or None if host is not specified
+            V1Ingress resource or None if host is not specified
         """
         # Validate configuration
         if not spec.gateway.ingress.host:
@@ -379,74 +391,68 @@ class GatewayBuilder(BaseComponentBuilder):
             return None
 
         # Determine the path for the ingress
-        path = (
-            spec.gateway.ingress.path_prefix
-            if spec.gateway.ingress.path_prefix
-            else "/"
-        )
+        path = spec.gateway.ingress.path_prefix if spec.gateway.ingress.path_prefix else "/"
 
-        # Build the ingress resource
-        ingress = {
-            "apiVersion": "networking.k8s.io/v1",
-            "kind": "Ingress",
-            "metadata": {
-                "name": f"oculus-{self.component_name}-ingress",
-                "namespace": namespace,
-                "labels": {
-                    **self.get_base_labels(),
-                    "app.kubernetes.io/component": "gateway-ingress",
-                    **spec.gateway.ingress.labels,
-                },
-            },
-            "spec": {
-                "ingressClassName": spec.gateway.ingress.class_name,
-                "rules": [
-                    {
-                        "host": spec.gateway.ingress.host,
-                        "http": {
-                            "paths": [
-                                {
-                                    "path": path,
-                                    "pathType": spec.gateway.ingress.path_type,
-                                    "backend": {
-                                        "service": {
-                                            "name": f"oculus-{self.component_name}",
-                                            "port": {"number": 80},
-                                        }
-                                    },
-                                }
-                            ]
-                        },
-                    }
-                ],
-            },
+        # Build labels
+        labels = {
+            **self.get_base_labels(),
+            "app.kubernetes.io/component": "gateway-ingress",
         }
+        if spec.gateway.ingress.labels:
+            labels.update(spec.gateway.ingress.labels)
 
-        # Add annotations if provided
-        if spec.gateway.ingress.annotations:
-            ingress["metadata"]["annotations"] = dict(spec.gateway.ingress.annotations)
+        # Prepare annotations
+        annotations = dict(spec.gateway.ingress.annotations) if spec.gateway.ingress.annotations else None
 
-        # Add TLS configuration if enabled
+        # Build TLS configuration
+        tls = None
         if spec.gateway.ingress.tls and spec.gateway.ingress.tls.enabled:
             if not spec.gateway.ingress.tls.secret_name:
                 logger.warning(
                     f"Gateway ingress TLS enabled for 'oculus-{self.component_name}' but no secretName specified. "
-                    "Ingress will be created without TLS configuration. "
-                    "Please set 'gateway.ingress.tls.secretName' in OculusPlatform spec."
+                    "Ingress will be created without TLS configuration."
                 )
             else:
-                ingress["spec"]["tls"] = [
-                    {
-                        "hosts": [spec.gateway.ingress.host],
-                        "secretName": spec.gateway.ingress.tls.secret_name,
-                    }
+                tls = [
+                    IngressTLS(
+                        hosts=[spec.gateway.ingress.host],
+                        secret_name=spec.gateway.ingress.tls.secret_name,
+                    )
                 ]
+
+        # Create IngressSpec
+        ingress_spec = IngressSpec(
+            name=f"oculus-{self.component_name}-ingress",
+            namespace=namespace,
+            labels=labels,
+            annotations=annotations,
+            ingress_class_name=spec.gateway.ingress.class_name,
+            rules=[
+                IngressRule(
+                    host=spec.gateway.ingress.host,
+                    paths=[
+                        IngressPath(
+                            path=path,
+                            path_type=spec.gateway.ingress.path_type,
+                            backend=IngressServiceBackend(
+                                name=f"oculus-{self.component_name}",
+                                port_number=80,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+            tls=tls,
+        )
+
+        # Generate V1Ingress using generator
+        ingress = self.ingress_gen.generate(ingress_spec)
 
         logger.info(
             f"Built Ingress resource for 'oculus-{self.component_name}': "
             f"host={spec.gateway.ingress.host}, path={path}, "
             f"class={spec.gateway.ingress.class_name}, "
-            f"tls={bool(spec.gateway.ingress.tls and spec.gateway.ingress.tls.enabled)}"
+            f"tls={bool(tls)}"
         )
 
         return ingress

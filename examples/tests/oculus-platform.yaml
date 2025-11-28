@@ -1,5 +1,19 @@
 ---
-# Example with MinIO for local testing
+# Example OculusPlatform configuration with MinIO for local testing
+# 
+# This example demonstrates:
+# - MinIO as S3-compatible storage backend with auto-bucket creation
+# - Per-component bucket configuration
+# - Grafana with PostgreSQL database (instead of default SQLite)
+# - Ingress configuration for Grafana and Gateway (Traefik)
+# - Multi-tenancy with authentication enabled
+#
+# Prerequisites for PostgreSQL:
+# - Deploy PostgreSQL in the same namespace (see local/postgres/deploy.sh)
+# - Create database: CREATE DATABASE grafana;
+# - Create user: CREATE USER grafana WITH PASSWORD 'grafana';
+# - Grant permissions: GRANT ALL PRIVILEGES ON DATABASE grafana TO grafana;
+#
 apiVersion: oculus.io/v1
 kind: OculusPlatform
 metadata:
@@ -44,6 +58,19 @@ spec:
     enabled: true
     replicas: 1
     version: "11.3.0"
+    # PostgreSQL database configuration (instead of default SQLite)
+    database:
+      type: postgres
+      host: postgresql.dev-postgres.svc.cluster.local
+      port: 5432
+      name: grafana
+      user: grafana
+      password: grafana  # In production, use a Secret reference
+      sslMode: disable  # Options: disable, require, verify-ca, verify-full
+      # Optional: Use Kubernetes Secret for credentials
+      # secretName: grafana-db-secret
+      # secretUserKey: username
+      # secretPasswordKey: password
     ingress:
       enabled: true
       host: oculus.localhost

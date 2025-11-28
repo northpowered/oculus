@@ -3,7 +3,8 @@ Builder for Grafana component resources.
 """
 
 import logging
-from typing import List, Any, Dict, Optional
+from typing import List, Any, Optional
+from kubernetes import client
 from oculus_operator.models import (
     OculusSpec,
     ResourceConfig,
@@ -18,6 +19,7 @@ from oculus_operator.generators import (
     ServiceAccountGenerator,
     RoleGenerator,
     RoleBindingGenerator,
+    IngressGenerator,
 )
 from oculus_operator.renderers import GrafanaRenderer
 from oculus_operator.k8s_models.configmap import ConfigMapSpec
@@ -40,6 +42,13 @@ from oculus_operator.k8s_models.base import (
     EmptyDirVolumeSource,
     SecurityContext,
 )
+from oculus_operator.k8s_models.ingress import (
+    IngressSpec,
+    IngressRule,
+    IngressPath,
+    IngressServiceBackend,
+    IngressTLS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +65,7 @@ class GrafanaBuilder(BaseComponentBuilder):
         self.sa_gen = ServiceAccountGenerator()
         self.role_gen = RoleGenerator()
         self.rb_gen = RoleBindingGenerator()
+        self.ingress_gen = IngressGenerator()
         self.renderer: Optional[GrafanaRenderer] = None
 
     def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
@@ -258,7 +268,9 @@ serve_from_sub_path = true
 
         return self.service_gen.generate(service_spec)
 
-    def _build_ingress(self, namespace: str, spec: OculusSpec) -> Optional[Dict]:
+    def _build_ingress(
+        self, namespace: str, spec: OculusSpec
+    ) -> Optional[client.V1Ingress]:
         """
         Build Kubernetes Ingress resource for Grafana.
 
@@ -271,7 +283,7 @@ serve_from_sub_path = true
             spec: OculusSpec with platform configuration
 
         Returns:
-            Ingress resource dictionary or None if host is not specified
+            V1Ingress resource or None if host is not specified
         """
         # Validate configuration
         if not spec.grafana.ingress.host:
@@ -282,107 +294,88 @@ serve_from_sub_path = true
             return None
 
         # Determine path based on pathPrefix
-        path = (
-            spec.grafana.ingress.path_prefix
-            if spec.grafana.ingress.path_prefix
-            else "/"
-        )
+        path = spec.grafana.ingress.path_prefix if spec.grafana.ingress.path_prefix else "/"
 
         # For NGINX with subpath, use regex pattern for proper path matching
-        # Pattern: /grafana(/|$)(.*)
-        # Matches: /grafana/ -> $2="", /grafana/dashboard -> $2="dashboard"
-        if (
-            spec.grafana.ingress.path_prefix
-            and spec.grafana.ingress.class_name == "nginx"
-        ):
+        path_type = spec.grafana.ingress.path_type
+        if spec.grafana.ingress.path_prefix and spec.grafana.ingress.class_name == "nginx":
             path = f"{spec.grafana.ingress.path_prefix}(/|$)(.*)"
+            path_type = "ImplementationSpecific"
             logger.debug(f"Using NGINX regex path pattern: {path}")
 
-        # Build base ingress
-        ingress = {
-            "apiVersion": "networking.k8s.io/v1",
-            "kind": "Ingress",
-            "metadata": {
-                "name": f"{self.component_name}-ingress",
-                "namespace": namespace,
-                "labels": {
-                    **self.get_base_labels(),
-                    "app.kubernetes.io/component": "grafana-ingress",
-                    **spec.grafana.ingress.labels,
-                },
-            },
-            "spec": {
-                "ingressClassName": spec.grafana.ingress.class_name,
-                "rules": [
-                    {
-                        "host": spec.grafana.ingress.host,
-                        "http": {
-                            "paths": [
-                                {
-                                    "path": path,
-                                    "pathType": spec.grafana.ingress.path_type,
-                                    "backend": {
-                                        "service": {
-                                            "name": self.component_name,
-                                            "port": {"number": 3000},
-                                        }
-                                    },
-                                }
-                            ]
-                        },
-                    }
-                ],
-            },
-        }
-
         # Prepare annotations
-        annotations = dict(spec.grafana.ingress.annotations)
+        annotations = dict(spec.grafana.ingress.annotations) if spec.grafana.ingress.annotations else {}
 
         # Add default path rewrite annotations for NGINX subpath deployment
-        if (
-            spec.grafana.ingress.path_prefix
-            and spec.grafana.ingress.class_name == "nginx"
-        ):
-            # Only add if not already specified by user
+        if spec.grafana.ingress.path_prefix and spec.grafana.ingress.class_name == "nginx":
             if "nginx.ingress.kubernetes.io/rewrite-target" not in annotations:
                 annotations["nginx.ingress.kubernetes.io/rewrite-target"] = "/$2"
-
             if "nginx.ingress.kubernetes.io/configuration-snippet" not in annotations:
-                # Redirect /grafana to /grafana/ for proper handling
                 annotations["nginx.ingress.kubernetes.io/configuration-snippet"] = (
                     f"rewrite ^({spec.grafana.ingress.path_prefix})$ $1/ redirect;"
                 )
-
             logger.info(
                 f"Added NGINX path rewriting annotations for subpath: {spec.grafana.ingress.path_prefix}"
             )
 
-        # Add annotations if any
-        if annotations:
-            ingress["metadata"]["annotations"] = annotations
+        # Build labels
+        labels = {
+            **self.get_base_labels(),
+            "app.kubernetes.io/component": "grafana-ingress",
+        }
+        if spec.grafana.ingress.labels:
+            labels.update(spec.grafana.ingress.labels)
 
-        # Add TLS configuration if enabled
+        # Build TLS configuration
+        tls = None
         if spec.grafana.ingress.tls and spec.grafana.ingress.tls.enabled:
             if not spec.grafana.ingress.tls.secret_name:
                 logger.warning(
                     f"Grafana ingress TLS enabled for '{self.component_name}' but no secretName specified. "
-                    "Ingress will be created without TLS configuration. "
-                    "Please set 'grafana.ingress.tls.secretName' in OculusPlatform spec."
+                    "Ingress will be created without TLS configuration."
                 )
             else:
-                ingress["spec"]["tls"] = [
-                    {
-                        "hosts": [spec.grafana.ingress.host],
-                        "secretName": spec.grafana.ingress.tls.secret_name,
-                    }
+                tls = [
+                    IngressTLS(
+                        hosts=[spec.grafana.ingress.host],
+                        secret_name=spec.grafana.ingress.tls.secret_name,
+                    )
                 ]
+
+        # Create IngressSpec
+        ingress_spec = IngressSpec(
+            name=f"{self.component_name}-ingress",
+            namespace=namespace,
+            labels=labels,
+            annotations=annotations if annotations else None,
+            ingress_class_name=spec.grafana.ingress.class_name,
+            rules=[
+                IngressRule(
+                    host=spec.grafana.ingress.host,
+                    paths=[
+                        IngressPath(
+                            path=path,
+                            path_type=path_type,
+                            backend=IngressServiceBackend(
+                                name=self.component_name,
+                                port_number=3000,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+            tls=tls,
+        )
+
+        # Generate V1Ingress using generator
+        ingress = self.ingress_gen.generate(ingress_spec)
 
         logger.info(
             f"Built Ingress resource for '{self.component_name}': "
             f"host={spec.grafana.ingress.host}, path={path}, "
             f"class={spec.grafana.ingress.class_name}, "
             f"subpath={bool(spec.grafana.ingress.path_prefix)}, "
-            f"tls={bool(spec.grafana.ingress.tls and spec.grafana.ingress.tls.enabled)}"
+            f"tls={bool(tls)}"
         )
 
         return ingress

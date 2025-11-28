@@ -1,6 +1,7 @@
 """Tests for Gateway Ingress resource generation"""
 
 import pytest
+from kubernetes import client
 from oculus_operator.builders.gateway_builder import GatewayBuilder
 from oculus_operator.models import OculusSpec
 
@@ -22,9 +23,9 @@ class TestGatewayIngressDisabled:
         )
 
         resources = builder.build_all("test", spec)
-        # Check for dict-based Ingress resources (our new implementation)
+        # Check for V1Ingress resources
         ingress_resources = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ]
 
         assert len(ingress_resources) == 0
@@ -39,7 +40,7 @@ class TestGatewayIngressDisabled:
 
         resources = builder.build_all("test", spec)
         ingress_resources = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ]
 
         assert len(ingress_resources) == 0
@@ -70,32 +71,33 @@ class TestGatewayIngressBasic:
 
         resources = builder.build_all("test", spec)
         ingress_resources = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ]
 
         assert len(ingress_resources) == 1
         ingress = ingress_resources[0]
 
         # Verify basic structure
-        assert ingress["apiVersion"] == "networking.k8s.io/v1"
-        assert ingress["kind"] == "Ingress"
-        assert ingress["metadata"]["name"] == "oculus-gateway-ingress"
-        assert ingress["metadata"]["namespace"] == "test"
+        assert isinstance(ingress, client.V1Ingress)
+        assert ingress.api_version == "networking.k8s.io/v1"
+        assert ingress.kind == "Ingress"
+        assert ingress.metadata.name == "oculus-gateway-ingress"
+        assert ingress.metadata.namespace == "test"
 
         # Verify spec
-        assert ingress["spec"]["ingressClassName"] == "nginx"
-        assert len(ingress["spec"]["rules"]) == 1
-        assert ingress["spec"]["rules"][0]["host"] == "gateway.example.com"
+        assert ingress.spec.ingress_class_name == "nginx"
+        assert len(ingress.spec.rules) == 1
+        assert ingress.spec.rules[0].host == "gateway.example.com"
 
         # Verify path
-        path_config = ingress["spec"]["rules"][0]["http"]["paths"][0]
-        assert path_config["path"] == "/"
-        assert path_config["pathType"] == "Prefix"
+        path_config = ingress.spec.rules[0].http.paths[0]
+        assert path_config.path == "/"
+        assert path_config.path_type == "Prefix"
 
         # Verify backend
-        backend = path_config["backend"]
-        assert backend["service"]["name"] == "oculus-gateway"
-        assert backend["service"]["port"]["number"] == 80
+        backend = path_config.backend
+        assert backend.service.name == "oculus-gateway"
+        assert backend.service.port.number == 80
 
     def test_no_ingress_without_host(self, builder):
         """Test that ingress is not created when host is missing"""
@@ -110,7 +112,7 @@ class TestGatewayIngressBasic:
 
         resources = builder.build_all("test", spec)
         ingress_resources = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ]
 
         # Should not create ingress when disabled
@@ -142,15 +144,15 @@ class TestGatewayIngressTLS:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Verify TLS configuration
-        assert "tls" in ingress["spec"]
-        assert len(ingress["spec"]["tls"]) == 1
-        tls_config = ingress["spec"]["tls"][0]
-        assert tls_config["secretName"] == "gateway-tls-secret"
-        assert tls_config["hosts"] == ["gateway.example.com"]
+        assert ingress.spec.tls is not None
+        assert len(ingress.spec.tls) == 1
+        tls_config = ingress.spec.tls[0]
+        assert tls_config.secret_name == "gateway-tls-secret"
+        assert tls_config.hosts == ["gateway.example.com"]
 
     def test_ingress_without_tls_secret_name(self, builder):
         """Test ingress with TLS enabled but no secret name"""
@@ -169,11 +171,11 @@ class TestGatewayIngressTLS:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Should not have TLS section if secret name is missing
-        assert "tls" not in ingress["spec"]
+        assert ingress.spec.tls is None
 
 
 class TestGatewayIngressAnnotations:
@@ -206,12 +208,12 @@ class TestGatewayIngressAnnotations:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Verify annotations
-        assert "annotations" in ingress["metadata"]
-        assert ingress["metadata"]["annotations"] == annotations
+        assert ingress.metadata.annotations is not None
+        assert ingress.metadata.annotations == annotations
 
 
 class TestGatewayIngressLabels:
@@ -240,16 +242,16 @@ class TestGatewayIngressLabels:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Verify custom labels are present
         for key, value in custom_labels.items():
-            assert ingress["metadata"]["labels"][key] == value
+            assert ingress.metadata.labels[key] == value
 
         # Verify component label is added
         assert (
-            ingress["metadata"]["labels"]["app.kubernetes.io/component"]
+            ingress.metadata.labels["app.kubernetes.io/component"]
             == "gateway-ingress"
         )
 
@@ -279,11 +281,11 @@ class TestGatewayIngressPathPrefix:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Verify path
-        path = ingress["spec"]["rules"][0]["http"]["paths"][0]["path"]
+        path = ingress.spec.rules[0].http.paths[0].path
         assert path == "/api"
 
     def test_ingress_with_different_path_type(self, builder):
@@ -303,11 +305,11 @@ class TestGatewayIngressPathPrefix:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Verify pathType
-        path_type = ingress["spec"]["rules"][0]["http"]["paths"][0]["pathType"]
+        path_type = ingress.spec.rules[0].http.paths[0].path_type
         assert path_type == "Exact"
 
 
@@ -344,17 +346,17 @@ class TestGatewayIngressComplete:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Verify all configurations
-        assert ingress["spec"]["ingressClassName"] == "traefik"
-        assert ingress["spec"]["rules"][0]["host"] == "gateway.oculus.example.com"
-        assert ingress["spec"]["rules"][0]["http"]["paths"][0]["path"] == "/gateway"
-        assert ingress["spec"]["rules"][0]["http"]["paths"][0]["pathType"] == "Prefix"
-        assert ingress["spec"]["tls"][0]["secretName"] == "gateway-tls"
-        assert len(ingress["metadata"]["annotations"]) == 2
-        assert ingress["metadata"]["labels"]["app"] == "oculus"
+        assert ingress.spec.ingress_class_name == "traefik"
+        assert ingress.spec.rules[0].host == "gateway.oculus.example.com"
+        assert ingress.spec.rules[0].http.paths[0].path == "/gateway"
+        assert ingress.spec.rules[0].http.paths[0].path_type == "Prefix"
+        assert ingress.spec.tls[0].secret_name == "gateway-tls"
+        assert len(ingress.metadata.annotations) == 2
+        assert ingress.metadata.labels["app"] == "oculus"
 
     def test_ingress_integrates_with_other_resources(self, builder):
         """Test that ingress generation doesn't break other resources"""
@@ -378,9 +380,7 @@ class TestGatewayIngressComplete:
             hasattr(r, "kind") and r.kind == "Deployment" for r in resources
         )
         has_service = any(hasattr(r, "kind") and r.kind == "Service" for r in resources)
-        has_ingress = any(
-            isinstance(r, dict) and r.get("kind") == "Ingress" for r in resources
-        )
+        has_ingress = any(isinstance(r, client.V1Ingress) for r in resources)
 
         assert has_serviceaccount, "ServiceAccount should be generated"
         assert has_deployment, "Deployment should be generated"

@@ -16,6 +16,7 @@ from oculus_operator.generators.rbac_generator import (
     RoleGenerator,
     RoleBindingGenerator,
 )
+from oculus_operator.generators.ingress_generator import IngressGenerator
 
 __all__ = [
     "BaseGenerator",
@@ -27,5 +28,6 @@ __all__ = [
     "ServiceAccountGenerator",
     "RoleGenerator",
     "RoleBindingGenerator",
+    "IngressGenerator",
 ]
 

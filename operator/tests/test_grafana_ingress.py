@@ -1,6 +1,7 @@
 """Tests for Grafana Ingress resource generation"""
 
 import pytest
+from kubernetes import client
 from oculus_operator.builders.grafana_builder import GrafanaBuilder
 from oculus_operator.models import OculusSpec
 
@@ -23,7 +24,7 @@ class TestGrafanaIngressDisabled:
 
         resources = builder.build_all("test", spec)
         ingress_resources = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ]
 
         assert len(ingress_resources) == 0
@@ -38,7 +39,7 @@ class TestGrafanaIngressDisabled:
 
         resources = builder.build_all("test", spec)
         ingress_resources = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ]
 
         assert len(ingress_resources) == 0
@@ -69,25 +70,26 @@ class TestGrafanaIngressRootPath:
 
         resources = builder.build_all("test", spec)
         ingress_resources = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ]
 
         assert len(ingress_resources) == 1
         ingress = ingress_resources[0]
 
         # Verify structure
-        assert ingress["apiVersion"] == "networking.k8s.io/v1"
-        assert ingress["metadata"]["name"] == "grafana-ingress"
-        assert ingress["metadata"]["namespace"] == "test"
+        assert isinstance(ingress, client.V1Ingress)
+        assert ingress.api_version == "networking.k8s.io/v1"
+        assert ingress.metadata.name == "grafana-ingress"
+        assert ingress.metadata.namespace == "test"
 
         # Verify path is root
-        path = ingress["spec"]["rules"][0]["http"]["paths"][0]["path"]
+        path = ingress.spec.rules[0].http.paths[0].path
         assert path == "/"
 
         # Verify backend
-        backend = ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]
-        assert backend["service"]["name"] == "grafana"
-        assert backend["service"]["port"]["number"] == 3000
+        backend = ingress.spec.rules[0].http.paths[0].backend
+        assert backend.service.name == "grafana"
+        assert backend.service.port.number == 3000
 
 
 class TestGrafanaIngressSubpath:
@@ -116,15 +118,15 @@ class TestGrafanaIngressSubpath:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Should use NGINX regex pattern
-        path = ingress["spec"]["rules"][0]["http"]["paths"][0]["path"]
+        path = ingress.spec.rules[0].http.paths[0].path
         assert path == "/grafana(/|$)(.*)"
 
         # Should have rewrite annotations
-        annotations = ingress["metadata"]["annotations"]
+        annotations = ingress.metadata.annotations
         assert "nginx.ingress.kubernetes.io/rewrite-target" in annotations
         assert annotations["nginx.ingress.kubernetes.io/rewrite-target"] == "/$2"
         assert "nginx.ingress.kubernetes.io/configuration-snippet" in annotations
@@ -151,15 +153,15 @@ class TestGrafanaIngressSubpath:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Should use plain path (not regex)
-        path = ingress["spec"]["rules"][0]["http"]["paths"][0]["path"]
+        path = ingress.spec.rules[0].http.paths[0].path
         assert path == "/grafana"
 
-        # Should NOT have NGINX-specific annotations
-        annotations = ingress["metadata"].get("annotations", {})
+        # Should NOT have NGINX-specific annotations (may have empty dict or None)
+        annotations = ingress.metadata.annotations or {}
         assert "nginx.ingress.kubernetes.io/rewrite-target" not in annotations
 
     def test_subpath_respects_user_annotations(self, builder):
@@ -185,11 +187,11 @@ class TestGrafanaIngressSubpath:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # User annotations should be preserved
-        annotations = ingress["metadata"]["annotations"]
+        annotations = ingress.metadata.annotations
         assert annotations["nginx.ingress.kubernetes.io/rewrite-target"] == "/custom/$2"
         assert (
             annotations["nginx.ingress.kubernetes.io/configuration-snippet"]
@@ -313,12 +315,12 @@ class TestGrafanaIngressTLS:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
-        assert "tls" in ingress["spec"]
-        assert ingress["spec"]["tls"][0]["secretName"] == "grafana-tls"
-        assert ingress["spec"]["tls"][0]["hosts"] == ["grafana.example.com"]
+        assert ingress.spec.tls is not None
+        assert ingress.spec.tls[0].secret_name == "grafana-tls"
+        assert ingress.spec.tls[0].hosts == ["grafana.example.com"]
 
     def test_ingress_without_tls_secret_name(self, builder):
         """Test ingress with TLS enabled but no secret name"""
@@ -337,11 +339,11 @@ class TestGrafanaIngressTLS:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Should not have TLS section if secret name is missing
-        assert "tls" not in ingress["spec"]
+        assert ingress.spec.tls is None
 
 
 class TestGrafanaIngressLabels:
@@ -369,16 +371,16 @@ class TestGrafanaIngressLabels:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
 
         # Verify custom labels are present
-        assert ingress["metadata"]["labels"]["environment"] == "production"
-        assert ingress["metadata"]["labels"]["monitoring"] == "enabled"
+        assert ingress.metadata.labels["environment"] == "production"
+        assert ingress.metadata.labels["monitoring"] == "enabled"
 
         # Verify component label is added
         assert (
-            ingress["metadata"]["labels"]["app.kubernetes.io/component"]
+            ingress.metadata.labels["app.kubernetes.io/component"]
             == "grafana-ingress"
         )
 
@@ -413,7 +415,7 @@ class TestGrafanaIngressComplete:
 
         resources = builder.build_all("test", spec)
         ingress = [
-            r for r in resources if isinstance(r, dict) and r.get("kind") == "Ingress"
+            r for r in resources if isinstance(r, client.V1Ingress)
         ][0]
         configmap = [
             r
@@ -424,12 +426,12 @@ class TestGrafanaIngressComplete:
         ][0]
 
         # Verify ingress
-        assert ingress["spec"]["ingressClassName"] == "nginx"
-        assert ingress["spec"]["rules"][0]["host"] == "oculus.example.com"
-        assert "/grafana" in ingress["spec"]["rules"][0]["http"]["paths"][0]["path"]
-        assert ingress["spec"]["tls"][0]["secretName"] == "oculus-tls"
-        assert ingress["metadata"]["labels"]["env"] == "production"
-        assert ingress["metadata"]["annotations"]["custom"] == "annotation"
+        assert ingress.spec.ingress_class_name == "nginx"
+        assert ingress.spec.rules[0].host == "oculus.example.com"
+        assert "/grafana" in ingress.spec.rules[0].http.paths[0].path
+        assert ingress.spec.tls[0].secret_name == "oculus-tls"
+        assert ingress.metadata.labels["env"] == "production"
+        assert ingress.metadata.annotations["custom"] == "annotation"
 
         # Verify configmap has subpath config
         grafana_ini = configmap.data["grafana.ini"]
@@ -458,9 +460,7 @@ class TestGrafanaIngressComplete:
             hasattr(r, "kind") and r.kind == "Deployment" for r in resources
         )
         has_service = any(hasattr(r, "kind") and r.kind == "Service" for r in resources)
-        has_ingress = any(
-            isinstance(r, dict) and r.get("kind") == "Ingress" for r in resources
-        )
+        has_ingress = any(isinstance(r, client.V1Ingress) for r in resources)
         has_configmap = any(
             hasattr(r, "kind") and r.kind == "ConfigMap" for r in resources
         )
