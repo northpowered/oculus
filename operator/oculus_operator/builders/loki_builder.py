@@ -38,7 +38,9 @@ from oculus_operator.k8s_models.base import (
     VolumeSpec,
     ConfigMapVolumeSource,
     SecurityContext,
+    PodSecurityContext,
 )
+from oculus_operator.constants.ports import LOKI_PORTS
 
 logger = logging.getLogger(__name__)
 
@@ -194,8 +196,8 @@ class LokiBuilder(BaseComponentBuilder):
         container = self._create_container(microservice, spec)
         pod_template = PodTemplateSpec(
             containers=[container],
-            service_account=self.component_name,
-            security_context=SecurityContext(fs_group=10001, run_as_user=10001),
+            service_account_name=self.component_name,
+            security_context=PodSecurityContext(fs_group=10001, run_as_user=10001),
             volumes=[VolumeSpec(name="config", config_map=ConfigMapVolumeSource(name=f"{self.component_name}-{microservice}-config"))],
             labels=labels,
         )
@@ -207,8 +209,8 @@ class LokiBuilder(BaseComponentBuilder):
         container = self._create_container(microservice, spec)
         pod_template = PodTemplateSpec(
             containers=[container],
-            service_account=self.component_name,
-            security_context=SecurityContext(fs_group=10001, run_as_user=10001),
+            service_account_name=self.component_name,
+            security_context=PodSecurityContext(fs_group=10001, run_as_user=10001),
             volumes=[VolumeSpec(name="config", config_map=ConfigMapVolumeSource(name=f"{self.component_name}-{microservice}-config"))],
             labels=labels,
         )
@@ -235,7 +237,7 @@ class LokiBuilder(BaseComponentBuilder):
             image=self.get_image(spec),
             args=["-config.file=/etc/loki/loki.yaml", "-config.expand-env=true"],
             env=env_vars,
-            ports=[PortSpec(name="http", container_port=3100), PortSpec(name="grpc", container_port=9096)],
+            ports=[PortSpec(name="http", container_port=LOKI_PORTS.http), PortSpec(name="grpc", container_port=LOKI_PORTS.grpc)],
             volume_mounts=[VolumeMountSpec(name="config", mount_path="/etc/loki")],
             resources=resources,
             image_pull_policy="IfNotPresent",

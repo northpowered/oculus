@@ -19,6 +19,7 @@ class ImageManager:
         "minio": "minio/minio",
         "minio-mc": "minio/mc",
         "gateway": "traefik",
+        "alloy": "grafana/alloy",
     }
 
     # Default versions (fallback if not specified in CRD)
@@ -33,6 +34,7 @@ class ImageManager:
         "minio": "RELEASE.2024-11-07T00-52-20Z",  # Updated from 2024-01
         "minio-mc": "RELEASE.2024-10-08T09-37-26Z",  # Updated from 2024-01
         "gateway": "3.2",  # Updated from 3.0 (Traefik)
+        "alloy": "1.4.0",  # Grafana Alloy for self-monitoring
     }
 
     @classmethod
@@ -95,6 +97,8 @@ class ImageManager:
             return None
         elif component == "minio" or component == "minio-mc":
             return spec.minio
+        elif component == "alloy":
+            return spec.self_monitoring
         return None
 
     @classmethod
@@ -129,5 +133,8 @@ class ImageManager:
 
         if spec.gateway and spec.gateway.enabled:
             images["gateway"] = cls.get_image("gateway", spec)
+
+        if spec.self_monitoring and spec.self_monitoring.enabled:
+            images["alloy"] = cls.get_image("alloy", spec)
 
         return images

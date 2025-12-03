@@ -42,7 +42,9 @@ from oculus_operator.k8s_models.base import (
     ProbeSpec,
     ProbeConfig,
     SecurityContext,
+    PodSecurityContext,
 )
+from oculus_operator.constants.ports import CONSUL_PORTS
 
 logger = logging.getLogger(__name__)
 
@@ -190,11 +192,11 @@ class ConsulBuilder(BaseComponentBuilder):
             image=self.get_image(spec),
             args=["agent", "-config-dir=/consul/config", "-data-dir=/consul/data"],
             ports=[
-                PortSpec(name="http", container_port=8500),
-                PortSpec(name="dns", container_port=8600),
-                PortSpec(name="server", container_port=8300),
-                PortSpec(name="serf-lan", container_port=8301),
-                PortSpec(name="serf-wan", container_port=8302),
+                PortSpec(name="http", container_port=CONSUL_PORTS.http),
+                PortSpec(name="dns", container_port=CONSUL_PORTS.dns),
+                PortSpec(name="server", container_port=CONSUL_PORTS.server),
+                PortSpec(name="serf-lan", container_port=CONSUL_PORTS.serf_lan),
+                PortSpec(name="serf-wan", container_port=CONSUL_PORTS.serf_wan),
             ],
             volume_mounts=[
                 VolumeMountSpec(name="config", mount_path="/consul/config"),
@@ -204,13 +206,13 @@ class ConsulBuilder(BaseComponentBuilder):
             image_pull_policy="IfNotPresent",
             probes=ProbeConfig(
                 liveness=ProbeSpec(
-                    http_get=HTTPGetAction(path="/v1/status/leader", port=8500),
+                    http_get=HTTPGetAction(path="/v1/status/leader", port=CONSUL_PORTS.http),
                     initial_delay_seconds=30,
                     period_seconds=10,
                     timeout_seconds=5,
                 ),
                 readiness=ProbeSpec(
-                    http_get=HTTPGetAction(path="/v1/status/leader", port=8500),
+                    http_get=HTTPGetAction(path="/v1/status/leader", port=CONSUL_PORTS.http),
                     initial_delay_seconds=10,
                     period_seconds=5,
                     timeout_seconds=3,
@@ -224,8 +226,8 @@ class ConsulBuilder(BaseComponentBuilder):
         pod_template = PodTemplateSpec(
             init_containers=[init_fix_perms, init_copy_config],
             containers=[container],
-            service_account=self.component_name,
-            security_context=SecurityContext(
+            service_account_name=self.component_name,
+            security_context=PodSecurityContext(
                 fs_group=1000,
                 # Don't set run_as_user/run_as_non_root at pod level
                 # Allow init containers to run as root, main container as 100
@@ -277,8 +279,8 @@ class ConsulBuilder(BaseComponentBuilder):
             labels=labels,
             selector=selector,
             ports=[
-                ServicePort(name="http", port=8500, target_port=8500),
-                ServicePort(name="dns", port=8600, target_port=8600),
+                ServicePort(name="http", port=CONSUL_PORTS.http, target_port=CONSUL_PORTS.http),
+                ServicePort(name="dns", port=CONSUL_PORTS.dns, target_port=CONSUL_PORTS.dns),
             ],
             type="ClusterIP",
         )
@@ -296,10 +298,10 @@ class ConsulBuilder(BaseComponentBuilder):
             labels=labels,
             selector=selector,
             ports=[
-                ServicePort(name="http", port=8500, target_port=8500),
-                ServicePort(name="dns", port=8600, target_port=8600),
-                ServicePort(name="server", port=8300, target_port=8300),
-                ServicePort(name="serf-lan", port=8301, target_port=8301),
+                ServicePort(name="http", port=CONSUL_PORTS.http, target_port=CONSUL_PORTS.http),
+                ServicePort(name="dns", port=CONSUL_PORTS.dns, target_port=CONSUL_PORTS.dns),
+                ServicePort(name="server", port=CONSUL_PORTS.server, target_port=CONSUL_PORTS.server),
+                ServicePort(name="serf-lan", port=CONSUL_PORTS.serf_lan, target_port=CONSUL_PORTS.serf_lan),
             ],
             type="ClusterIP",
             cluster_ip="None",  # Headless service for StatefulSet DNS

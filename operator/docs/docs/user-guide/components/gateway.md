@@ -66,26 +66,72 @@ The Gateway routes requests based on URL paths:
 
 | Path | Backend | Purpose |
 |------|---------|---------|
-| `/prometheus/*` | Mimir | Metrics ingestion and queries |
-| `/loki/*` | Loki | Log ingestion and queries |
-| `/tempo/*` | Tempo | Trace ingestion and queries |
-| `/api/prom/*` | Mimir | Alternative Prometheus API path |
-| `/api/v1/push` | (auto-detect) | Auto-routing based on content |
+| `/api/v1/metrics/push` | Mimir | Metrics ingestion (Prometheus remote write) |
+| `/api/v1/metrics/query` | Mimir | Instant queries (Prometheus-compatible) |
+| `/api/v1/metrics/query_range` | Mimir | Range queries (Prometheus-compatible) |
+| `/api/v1/metrics/query_exemplars` | Mimir | Exemplar queries |
+| `/api/v1/metrics/series` | Mimir | Get series by label matchers |
+| `/api/v1/metrics/active_series` | Mimir | Get active series |
+| `/api/v1/metrics/labels` | Mimir | Get label names |
+| `/api/v1/metrics/label/{name}/values` | Mimir | Get label values |
+| `/api/v1/metrics/metadata` | Mimir | Get metric metadata |
+| `/api/v1/metrics/read` | Mimir | Remote read (Prometheus-compatible) |
+| `/api/v1/metrics/cardinality/*` | Mimir | Cardinality queries |
+| `/api/v1/logs/push` | Loki | Log ingestion |
+| `/api/v1/logs/query*` | Loki | Log queries |
+| `/api/v1/logs/labels` | Loki | Get log labels |
+| `/api/v1/traces/push` | Tempo | Trace ingestion (OTLP) |
+| `/api/v1/traces/query` | Tempo | Trace queries |
+| `/api/v1/traces/search` | Tempo | Trace search |
 
 ### Routing Examples
 
 ```bash
-# Metrics to Mimir
-curl -X POST http://gateway.oculus.svc.cluster.local/prometheus/api/v1/push
+# Push metrics to Mimir
+curl -X POST http://gateway.oculus.svc.cluster.local/api/v1/metrics/push \
+  -H "Content-Type: application/x-protobuf" \
+  -H "X-Scope-OrgID: default" \
+  --data-binary @metrics.pb
 
-# Logs to Loki
-curl -X POST http://gateway.oculus.svc.cluster.local/loki/api/v1/push
+# Instant query
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/query \
+  -H "X-Scope-OrgID: default" \
+  --data-urlencode 'query=up'
 
-# Traces to Tempo (gRPC)
-# Connect to gateway.oculus.svc.cluster.local:4317
+# Range query
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/query_range \
+  -H "X-Scope-OrgID: default" \
+  --data-urlencode 'query=rate(http_requests_total[5m])' \
+  --data-urlencode 'start=2024-01-01T00:00:00Z' \
+  --data-urlencode 'end=2024-01-01T01:00:00Z' \
+  --data-urlencode 'step=15s'
 
-# Query Mimir
-curl -G http://gateway.oculus.svc.cluster.local/prometheus/api/v1/query
+# Get label names
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/labels \
+  -H "X-Scope-OrgID: default"
+
+# Get label values
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/label/job/values \
+  -H "X-Scope-OrgID: default"
+
+# Get series
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/series \
+  -H "X-Scope-OrgID: default" \
+  --data-urlencode 'match[]=up'
+
+# Get metadata
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/metadata \
+  -H "X-Scope-OrgID: default"
+
+# Push logs to Loki
+curl -X POST http://gateway.oculus.svc.cluster.local/api/v1/logs/push \
+  -H "Content-Type: application/json" \
+  -H "X-Scope-OrgID: default" \
+  -d @logs.json
+
+# Query traces from Tempo
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/traces/query \
+  -H "X-Scope-OrgID: default"
 ```
 
 ## Multi-tenancy
@@ -98,9 +144,9 @@ Default header: `X-Scope-OrgID`
 
 ```bash
 # Send data for tenant "production"
-curl -X POST http://gateway.oculus.svc.cluster.local/prometheus/api/v1/push \
+curl -X POST http://gateway.oculus.svc.cluster.local/api/v1/metrics/push \
   -H "X-Scope-OrgID: production" \
-  -d @metrics.json
+  -d @metrics.pb
 ```
 
 ### Configuration
@@ -117,6 +163,96 @@ spec:
 !!! warning "Tenant Validation"
     When `authEnabled: true`, the Gateway validates that the tenant exists
     before accepting data.
+
+## Grafana Datasource Configuration
+
+The Gateway provides full Prometheus-compatible API endpoints for Grafana.
+
+### Configuring Prometheus Datasource in Grafana
+
+```yaml
+apiVersion: 1
+datasources:
+  - name: Mimir
+    type: prometheus
+    access: proxy
+    url: http://gateway.oculus.svc.cluster.local
+    jsonData:
+      # Use custom query path
+      customQueryParameters: ''
+      httpMethod: POST
+      # All standard Prometheus endpoints are supported:
+      # - /api/v1/metrics/query (instant queries)
+      # - /api/v1/metrics/query_range (range queries)
+      # - /api/v1/metrics/series (series)
+      # - /api/v1/metrics/labels (label names)
+      # - /api/v1/metrics/label/{name}/values (label values)
+      # - /api/v1/metrics/metadata (metadata)
+      # - /api/v1/metrics/query_exemplars (exemplars)
+    httpHeaderName1: X-Scope-OrgID
+    secureJsonData:
+      httpHeaderValue1: default
+```
+
+### Supported Prometheus API Endpoints
+
+The Gateway supports all Prometheus query API endpoints for Grafana:
+
+- **Instant queries**: `/api/v1/metrics/query`
+- **Range queries**: `/api/v1/metrics/query_range`
+- **Exemplar queries**: `/api/v1/metrics/query_exemplars`
+- **Series queries**: `/api/v1/metrics/series`
+- **Active series**: `/api/v1/metrics/active_series`
+- **Label names**: `/api/v1/metrics/labels`
+- **Label values**: `/api/v1/metrics/label/{name}/values`
+- **Metadata**: `/api/v1/metrics/metadata`
+- **Remote read**: `/api/v1/metrics/read`
+- **Cardinality**: `/api/v1/metrics/cardinality/label_names` and `/api/v1/metrics/cardinality/label_values`
+
+### Example: Query Metrics from Grafana
+
+1. Open Grafana and navigate to **Explore**
+2. Select the **Mimir** datasource
+3. Enter a PromQL query:
+   ```promql
+   rate(http_requests_total[5m])
+   ```
+4. The query will be sent to: `http://gateway.oculus.svc.cluster.local/api/v1/metrics/query_range`
+
+### Using cURL with Prometheus API
+
+```bash
+# Instant query
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/query \
+  -H "X-Scope-OrgID: default" \
+  --data-urlencode 'query=up'
+
+# Range query with time range
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/query_range \
+  -H "X-Scope-OrgID: default" \
+  --data-urlencode 'query=rate(cpu_usage[5m])' \
+  --data-urlencode 'start=1704067200' \
+  --data-urlencode 'end=1704153600' \
+  --data-urlencode 'step=15s'
+
+# Query exemplars
+curl -X POST http://gateway.oculus.svc.cluster.local/api/v1/metrics/query_exemplars \
+  -H "X-Scope-OrgID: default" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "http_request_duration_seconds_bucket",
+    "start": "2024-01-01T00:00:00Z",
+    "end": "2024-01-01T01:00:00Z"
+  }'
+
+# Get label values for a specific label
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/label/job/values \
+  -H "X-Scope-OrgID: default"
+
+# Query cardinality
+curl -G http://gateway.oculus.svc.cluster.local/api/v1/metrics/cardinality/label_names \
+  -H "X-Scope-OrgID: default"
+```
 
 ## mTLS Configuration
 

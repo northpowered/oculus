@@ -5,7 +5,7 @@ Pydantic models for Kubernetes Deployments.
 from typing import Optional, List, Dict
 from pydantic import BaseModel, Field, ConfigDict
 
-from oculus_operator.k8s_models.base import ContainerSpec, VolumeSpec, SecurityContext
+from oculus_operator.k8s_models.base import ContainerSpec, VolumeSpec, PodSecurityContext
 
 
 class PodTemplateSpec(BaseModel):
@@ -18,12 +18,12 @@ class PodTemplateSpec(BaseModel):
         alias="initContainers",
         description="Init container specifications"
     )
-    service_account: Optional[str] = Field(
+    service_account_name: Optional[str] = Field(
         None,
         alias="serviceAccountName",
         description="Service account name"
     )
-    security_context: Optional[SecurityContext] = Field(
+    security_context: Optional[PodSecurityContext] = Field(
         None,
         alias="securityContext",
         description="Pod security context"

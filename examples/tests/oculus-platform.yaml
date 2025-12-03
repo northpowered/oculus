@@ -57,15 +57,15 @@ spec:
   grafana:
     enabled: true
     replicas: 1
-    version: "11.3.0"
+    version: "12.4.0-19877932531"
     # PostgreSQL database configuration (instead of default SQLite)
     database:
       type: postgres
       host: postgresql.dev-postgres.svc.cluster.local
       port: 5432
-      name: grafana
-      user: grafana
-      password: grafana  # In production, use a Secret reference
+      name: oculus-01-grafana
+      user: oculus-01-grafana
+      password: oculus-01-grafana # In production, use a Secret reference
       sslMode: disable  # Options: disable, require, verify-ca, verify-full
       # Optional: Use Kubernetes Secret for credentials
       # secretName: grafana-db-secret
@@ -109,3 +109,16 @@ spec:
         nginx.ingress.kubernetes.io/proxy-body-size: "100m"
       labels:
         environment: test
+  selfMonitoring:
+    enabled: true
+    tenant: "default"       # X-Scope-OrgID header value
+    scrapeInterval: "30s"
+    logLevel: "info"
+    metrics:
+      enabled: true
+    logs:
+      enabled: true
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"

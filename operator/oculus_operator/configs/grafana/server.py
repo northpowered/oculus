@@ -28,11 +28,13 @@ class GrafanaDatabaseConfig(BaseConfig):
     """Grafana database configuration ([database] section)."""
 
     type: Literal["sqlite3", "mysql", "postgres"] = Field(default="sqlite3")
-    path: str = Field(default="/var/lib/grafana/data/grafana.db")
+    path: Optional[str] = Field(default=None)
     host: Optional[str] = Field(default=None)
+    port: Optional[int] = Field(default=None)
     name: Optional[str] = Field(default=None)
     user: Optional[str] = Field(default=None)
     password: Optional[str] = Field(default=None)
+    ssl_mode: Optional[str] = Field(default=None)
 
 
 class GrafanaSessionConfig(BaseConfig):
@@ -133,6 +135,7 @@ class GrafanaFullConfig(BaseConfig):
         namespace: str,
         domain: Optional[str] = None,
         subpath: Optional[str] = None,
+        database_config: Optional[dict] = None,
     ) -> "GrafanaFullConfig":
         """Create config from OculusSpec parameters."""
         if domain is None:
@@ -145,6 +148,25 @@ class GrafanaFullConfig(BaseConfig):
             root_url = f"%(protocol)s://%(domain)s:%(http_port)s{subpath}/"
             serve_from_sub_path = True
 
+        # Build database configuration
+        db_config = GrafanaDatabaseConfig()
+        if database_config:
+            # Only set path for sqlite3, for other databases use host/port/name
+            path_value = None
+            if database_config.get("type") == "sqlite3":
+                path_value = database_config.get("path", "/var/lib/grafana/data/grafana.db")
+            
+            db_config = GrafanaDatabaseConfig(
+                type=database_config.get("type", "sqlite3"),
+                path=path_value,
+                host=database_config.get("host"),
+                port=database_config.get("port"),
+                name=database_config.get("name"),
+                user=database_config.get("user"),
+                password=database_config.get("password"),
+                ssl_mode=database_config.get("ssl_mode"),
+            )
+
         return cls(
             namespace=namespace,
             server=GrafanaServerConfig(
@@ -152,5 +174,6 @@ class GrafanaFullConfig(BaseConfig):
                 root_url=root_url,
                 serve_from_sub_path=serve_from_sub_path,
             ),
+            database=db_config,
         )
 

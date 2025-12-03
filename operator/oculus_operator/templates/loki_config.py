@@ -38,9 +38,9 @@ common:
       insecure: true
   replication_factor: 3
   ring:
-    instance_addr: 127.0.0.1
     kvstore:
       store: consul
+      prefix: loki/
       consul:
         host: {consul_host}
         http_client_timeout: 20s
@@ -102,9 +102,9 @@ common:
       insecure: true
   replication_factor: 3
   ring:
-    instance_addr: 127.0.0.1
     kvstore:
       store: consul
+      prefix: loki/
       consul:
         host: {consul_host}
         http_client_timeout: 20s
@@ -171,9 +171,9 @@ common:
       insecure: true
   replication_factor: 3
   ring:
-    instance_addr: 127.0.0.1
     kvstore:
       store: consul
+      prefix: loki/
       consul:
         host: {consul_host}
         http_client_timeout: 20s
@@ -234,9 +234,9 @@ common:
       insecure: true
   replication_factor: 3
   ring:
-    instance_addr: 127.0.0.1
     kvstore:
       store: consul
+      prefix: loki/
       consul:
         host: {self.get_consul_host(namespace)}
         http_client_timeout: 20s
@@ -295,9 +295,9 @@ common:
       insecure: true
   replication_factor: 3
   ring:
-    instance_addr: 127.0.0.1
     kvstore:
       store: consul
+      prefix: loki/
       consul:
         host: {consul_host}
         http_client_timeout: 20s

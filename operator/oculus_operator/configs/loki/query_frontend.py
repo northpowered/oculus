@@ -87,7 +87,6 @@ class LokiQueryFrontendFullConfig(BaseConfig):
                 ),
                 replication_factor=3,
                 ring=LokiRingConfig(
-                    instance_addr="127.0.0.1",
                     kvstore=LokiKVStoreConfig(
                         store="consul",
                         consul=LokiConsulConfig(host=consul_host),

@@ -110,6 +110,16 @@ class TraefikMetricsConfig(BaseConfig):
     prometheus: Optional[TraefikPrometheusConfig] = Field(default=None)
 
 
+class TraefikAPIConfig(BaseConfig):
+    """API and Dashboard configuration."""
+
+    dashboard: bool = Field(default=True, description="Enable Traefik dashboard")
+    insecure: bool = Field(
+        default=False,
+        description="Enable insecure mode (dashboard on entrypoint)",
+    )
+
+
 class TraefikStaticConfig(BaseConfig):
     """Complete Traefik static configuration."""
 
@@ -119,6 +129,7 @@ class TraefikStaticConfig(BaseConfig):
     providers: TraefikProvidersConfig = Field(
         default_factory=TraefikProvidersConfig
     )
+    api: Optional[TraefikAPIConfig] = Field(default=None)
     ping: TraefikPingConfig = Field(default_factory=TraefikPingConfig)
     log: TraefikLogConfig = Field(default_factory=TraefikLogConfig)
     accessLog: Optional[TraefikAccessLogConfig] = Field(default=None)
@@ -130,6 +141,7 @@ class TraefikStaticConfig(BaseConfig):
         cls,
         enable_metrics: bool = True,
         enable_access_log: bool = True,
+        enable_dashboard: bool = True,
         mtls_enabled: bool = False,
         mtls_client_auth: str = "RequireAndVerifyClientCert",
         mtls_ca_path: Optional[str] = None,
@@ -158,6 +170,14 @@ class TraefikStaticConfig(BaseConfig):
                 watch=True,
             )
         )
+
+        # Build API/Dashboard config
+        api = None
+        if enable_dashboard:
+            api = TraefikAPIConfig(
+                dashboard=True,
+                insecure=False,  # We use dynamic routes instead to avoid port conflict
+            )
 
         # Build metrics config
         metrics = None
@@ -205,6 +225,7 @@ class TraefikStaticConfig(BaseConfig):
         return cls(
             entryPoints=entrypoints,
             providers=providers,
+            api=api,
             ping=TraefikPingConfig(entryPoint="web"),
             log=TraefikLogConfig(level="INFO", format="json"),
             accessLog=access_log,

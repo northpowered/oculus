@@ -1,0 +1,22 @@
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: test-self-monitoring
+  namespace: default
+spec:
+  namespace: test-ns
+  storage:
+    s3:
+      endpoint: http://minio.oculus.svc.cluster.local:9000
+      bucketName: test-bucket
+  gateway:
+    enabled: true
+  selfMonitoring:
+    enabled: true
+    tenant: "test-tenant"
+    scrapeInterval: "15s"
+    metrics:
+      enabled: true
+    logs:
+      enabled: true
+

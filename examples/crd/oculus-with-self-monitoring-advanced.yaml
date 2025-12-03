@@ -1,0 +1,180 @@
+---
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-production
+  namespace: oculus-system
+spec:
+  # Namespace where Oculus components will be deployed
+  namespace: oculus-prod
+  
+  # Use dynamic manifest generation
+  useDynamicGeneration: true
+  
+  # Multitenancy configuration
+  multitenancy:
+    enabled: true
+    tenantHeader: "X-Scope-OrgID"
+    defaultTenant: "default"
+    authEnabled: true
+  
+  # Storage backend configuration (AWS S3)
+  storage:
+    backend: s3
+    s3:
+      endpoint: "https://s3.amazonaws.com"
+      region: "us-east-1"
+      forcePathStyle: false
+  
+  # Mimir configuration for production
+  mimir:
+    enabled: true
+    replicas: 3
+    version: "3.0.0"
+    resources:
+      requests:
+        cpu: "1000m"
+        memory: "2Gi"
+      limits:
+        cpu: "2000m"
+        memory: "4Gi"
+    hpa:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 10
+      targetCPUUtilizationPercentage: 70
+  
+  # Loki configuration for production
+  loki:
+    enabled: true
+    replicas: 3
+    version: "2.9.0"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+    hpa:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 70
+  
+  # Tempo configuration for production
+  tempo:
+    enabled: true
+    replicas: 2
+    version: "2.6.0"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+  
+  # Grafana configuration
+  grafana:
+    enabled: true
+    replicas: 2
+    version: "11.3.0"
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "500m"
+        memory: "1Gi"
+    # Ingress configuration for Grafana
+    ingress:
+      enabled: true
+      host: "grafana.example.com"
+      ingressClassName: "nginx"
+      tls:
+        enabled: true
+        secretName: "grafana-tls"
+      annotations:
+        cert-manager.io/cluster-issuer: "letsencrypt-prod"
+        nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  
+  # Gateway configuration for production
+  gateway:
+    enabled: true
+    replicas: 2
+    version: "3.2"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+    # Gateway routing configuration
+    routing:
+      enableCompression: true
+      enableAccessLog: true
+      enableMetrics: true
+    # Gateway service configuration
+    service:
+      type: LoadBalancer
+      externalTrafficPolicy: Cluster
+    # Health check configuration
+    healthCheck:
+      enabled: true
+      path: "/ready"
+      interval: "10s"
+      timeout: "3s"
+    # Ingress for gateway
+    ingress:
+      enabled: true
+      host: "oculus.example.com"
+      ingressClassName: "nginx"
+      tls:
+        enabled: true
+        secretName: "oculus-gateway-tls"
+      annotations:
+        cert-manager.io/cluster-issuer: "letsencrypt-prod"
+        nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  
+  # MinIO disabled in production (using AWS S3)
+  minio:
+    enabled: false
+  
+  # Self-monitoring with production configuration
+  selfMonitoring:
+    # Enable self-monitoring
+    enabled: true
+    
+    # Use specific Alloy version
+    version: "1.4.0"
+    
+    # Run 2 replicas for high availability
+    replicas: 2
+    
+    # Use dedicated tenant for platform metrics/logs
+    # This keeps platform data separate from application data
+    tenant: "oculus-internal"
+    
+    # Use warn level to reduce noise in production
+    logLevel: "warn"
+    
+    # Scrape every 30 seconds (can increase to reduce load)
+    scrapeInterval: "30s"
+    
+    # Enable both metrics and logs collection
+    metrics:
+      enabled: true
+    logs:
+      enabled: true
+    
+    # Allocate resources for production workload
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+

@@ -148,16 +148,16 @@ class TestDynamicConfigTemplate:
         routers = config['http']['routers']
         
         # Mimir enabled by default
-        assert 'mimir-write' in routers
-        assert 'mimir-query' in routers
+        assert 'metrics-write' in routers
+        assert 'metrics-query' in routers
         
         # Loki enabled by default
-        assert 'loki-write' in routers
-        assert 'loki-query' in routers
+        assert 'logs-write' in routers
+        assert 'logs-query' in routers
         
         # Tempo enabled by default
-        assert 'tempo-write' in routers
-        assert 'tempo-query' in routers
+        assert 'traces-write' in routers
+        assert 'traces-query' in routers
     
     def test_no_routers_for_disabled_components(self, template, spec):
         """Test no routers for disabled components."""
@@ -168,8 +168,8 @@ class TestDynamicConfigTemplate:
         routers = config['http']['routers']
         
         # Mimir routers should not be present
-        assert 'mimir-write' not in routers
-        assert 'mimir-query' not in routers
+        assert 'metrics-write' not in routers
+        assert 'metrics-query' not in routers
     
     def test_services_have_health_checks(self, template, spec):
         """Test services have health checks configured."""

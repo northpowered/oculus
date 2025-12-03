@@ -3,6 +3,7 @@
 from typing import Optional, Dict, List
 from pydantic import Field, field_validator
 from oculus_operator.configs.base import BaseConfig
+from oculus_operator.constants.ports import MIMIR_PORTS, LOKI_PORTS, TEMPO_PORTS
 
 
 class TraefikServerConfig(BaseConfig):
@@ -103,6 +104,13 @@ class TraefikRateLimitMiddlewareConfig(BaseConfig):
     period: str = Field(default="1s")
 
 
+class TraefikReplacePathRegexMiddlewareConfig(BaseConfig):
+    """Replace path regex middleware configuration."""
+
+    regex: str = Field(...)
+    replacement: str = Field(...)
+
+
 class TraefikMiddlewareConfig(BaseConfig):
     """Generic middleware configuration."""
 
@@ -112,6 +120,9 @@ class TraefikMiddlewareConfig(BaseConfig):
     )
     compress: Optional[TraefikCompressMiddlewareConfig] = Field(default=None)
     rateLimit: Optional[TraefikRateLimitMiddlewareConfig] = Field(
+        default=None
+    )
+    replacePathRegex: Optional[TraefikReplacePathRegexMiddlewareConfig] = Field(
         default=None
     )
 
@@ -167,26 +178,51 @@ class TraefikDynamicConfig(BaseConfig):
         if enable_compression:
             base_middlewares.append("compression")
 
-        # Mimir routes and services
+        # =============================================================
+        # Mimir routes and services - /api/v1/metrics/*
+        # =============================================================
         if mimir_enabled:
-            routers["mimir-write"] = TraefikRouterConfig(
-                rule="PathPrefix(`/api/v1/push`)",
+            # Write: /api/v1/metrics/push -> /api/v1/push
+            routers["metrics-write"] = TraefikRouterConfig(
+                rule="PathPrefix(`/api/v1/metrics/push`)",
                 service="mimir-distributor",
-                entryPoints=["websecure"],
-                middlewares=base_middlewares.copy(),
+                entryPoints=["web", "websecure"],
+                middlewares=base_middlewares + ["rewrite-metrics-push"],
             )
-            routers["mimir-query"] = TraefikRouterConfig(
-                rule="PathPrefix(`/prometheus/`)",
+            # Query: /api/v1/metrics/* -> /prometheus/api/v1/*
+            # Includes all Prometheus-compatible query endpoints for Grafana datasource:
+            # - query (instant queries)
+            # - query_range (range queries)
+            # - query_exemplars (exemplar queries)
+            # - series (get series by label matchers)
+            # - active_series (get active series)
+            # - labels (get label names)
+            # - label/{name}/values (get label values)
+            # - metadata (get metric metadata)
+            # - read (remote read)
+            # - cardinality/label_names (label names cardinality)
+            # - cardinality/label_values (label values cardinality)
+            routers["metrics-query"] = TraefikRouterConfig(
+                rule=("PathPrefix(`/api/v1/metrics/query`) || "
+                      "PathPrefix(`/api/v1/metrics/query_range`) || "
+                      "PathPrefix(`/api/v1/metrics/query_exemplars`) || "
+                      "PathPrefix(`/api/v1/metrics/series`) || "
+                      "PathPrefix(`/api/v1/metrics/active_series`) || "
+                      "PathPrefix(`/api/v1/metrics/labels`) || "
+                      "PathPrefix(`/api/v1/metrics/label/`) || "
+                      "PathPrefix(`/api/v1/metrics/metadata`) || "
+                      "PathPrefix(`/api/v1/metrics/read`) || "
+                      "PathPrefix(`/api/v1/metrics/cardinality/`)"),
                 service="mimir-query-frontend",
-                entryPoints=["websecure"],
-                middlewares=base_middlewares + ["strip-prefix-prometheus"],
+                entryPoints=["web", "websecure"],
+                middlewares=base_middlewares + ["rewrite-metrics-query"],
             )
 
             services["mimir-distributor"] = TraefikServiceConfig(
                 loadBalancer=TraefikLoadBalancerConfig(
                     servers=[TraefikServerConfig(
                         url=f"http://mimir-distributor.{namespace}"
-                            f".svc.cluster.local:8080"
+                            f".svc.cluster.local:{MIMIR_PORTS.http}"
                     )],
                     healthCheck=health_check,
                 )
@@ -195,34 +231,39 @@ class TraefikDynamicConfig(BaseConfig):
                 loadBalancer=TraefikLoadBalancerConfig(
                     servers=[TraefikServerConfig(
                         url=f"http://mimir-query-frontend.{namespace}"
-                            f".svc.cluster.local:8080"
+                            f".svc.cluster.local:{MIMIR_PORTS.http}"
                     )],
                     healthCheck=health_check,
                 )
             )
 
-        # Loki routes and services
+        # =============================================================
+        # Loki routes and services - /api/v1/logs/*
+        # =============================================================
         if loki_enabled:
-            routers["loki-write"] = TraefikRouterConfig(
-                rule="PathPrefix(`/loki/api/v1/push`)",
+            # Write: /api/v1/logs/push -> /loki/api/v1/push
+            routers["logs-write"] = TraefikRouterConfig(
+                rule="PathPrefix(`/api/v1/logs/push`)",
                 service="loki-distributor",
-                entryPoints=["websecure"],
-                middlewares=base_middlewares.copy(),
+                entryPoints=["web", "websecure"],
+                middlewares=base_middlewares + ["rewrite-logs-push"],
             )
-            routers["loki-query"] = TraefikRouterConfig(
-                rule=("PathPrefix(`/loki/api/v1/query`) || "
-                      "PathPrefix(`/loki/api/v1/labels`) || "
-                      "PathPrefix(`/loki/api/v1/label/`)"),
+            # Query: /api/v1/logs/* -> /loki/api/v1/*
+            routers["logs-query"] = TraefikRouterConfig(
+                rule=("PathPrefix(`/api/v1/logs/query`) || "
+                      "PathPrefix(`/api/v1/logs/labels`) || "
+                      "PathPrefix(`/api/v1/logs/label/`) || "
+                      "PathPrefix(`/api/v1/logs/tail`)"),
                 service="loki-query-frontend",
-                entryPoints=["websecure"],
-                middlewares=base_middlewares.copy(),
+                entryPoints=["web", "websecure"],
+                middlewares=base_middlewares + ["rewrite-logs-query"],
             )
 
             services["loki-distributor"] = TraefikServiceConfig(
                 loadBalancer=TraefikLoadBalancerConfig(
                     servers=[TraefikServerConfig(
                         url=f"http://loki-distributor.{namespace}"
-                            f".svc.cluster.local:3100"
+                            f".svc.cluster.local:{LOKI_PORTS.http}"
                     )],
                     healthCheck=health_check,
                 )
@@ -231,35 +272,37 @@ class TraefikDynamicConfig(BaseConfig):
                 loadBalancer=TraefikLoadBalancerConfig(
                     servers=[TraefikServerConfig(
                         url=f"http://loki-query-frontend.{namespace}"
-                            f".svc.cluster.local:3100"
+                            f".svc.cluster.local:{LOKI_PORTS.http}"
                     )],
                     healthCheck=health_check,
                 )
             )
 
-        # Tempo routes and services
+        # =============================================================
+        # Tempo routes and services - /api/v1/traces/*
+        # =============================================================
         if tempo_enabled:
-            routers["tempo-write"] = TraefikRouterConfig(
-                rule=("PathPrefix(`/api/v2/spans`) || "
-                      "PathPrefix(`/v1/traces`)"),
+            # Write: /api/v1/traces/push -> /v1/traces (OTLP)
+            routers["traces-write"] = TraefikRouterConfig(
+                rule="PathPrefix(`/api/v1/traces/push`)",
                 service="tempo-distributor",
-                entryPoints=["websecure"],
-                middlewares=base_middlewares.copy(),
+                entryPoints=["web", "websecure"],
+                middlewares=base_middlewares + ["rewrite-traces-push"],
             )
-            routers["tempo-query"] = TraefikRouterConfig(
-                rule=("PathPrefix(`/api/traces/`) || "
-                      "PathPrefix(`/api/search/`) || "
-                      "PathPrefix(`/api/echo`)"),
+            # Query: /api/v1/traces/* -> /api/*
+            routers["traces-query"] = TraefikRouterConfig(
+                rule=("PathPrefix(`/api/v1/traces/query`) || "
+                      "PathPrefix(`/api/v1/traces/search`)"),
                 service="tempo-querier",
-                entryPoints=["websecure"],
-                middlewares=base_middlewares.copy(),
+                entryPoints=["web", "websecure"],
+                middlewares=base_middlewares + ["rewrite-traces-query"],
             )
 
             services["tempo-distributor"] = TraefikServiceConfig(
                 loadBalancer=TraefikLoadBalancerConfig(
                     servers=[TraefikServerConfig(
                         url=f"http://tempo-distributor.{namespace}"
-                            f".svc.cluster.local:3200"
+                            f".svc.cluster.local:{TEMPO_PORTS.http}"
                     )],
                     healthCheck=health_check,
                 )
@@ -268,7 +311,7 @@ class TraefikDynamicConfig(BaseConfig):
                 loadBalancer=TraefikLoadBalancerConfig(
                     servers=[TraefikServerConfig(
                         url=f"http://tempo-querier.{namespace}"
-                            f".svc.cluster.local:3200"
+                            f".svc.cluster.local:{TEMPO_PORTS.http}"
                     )],
                     healthCheck=health_check,
                 )
@@ -281,6 +324,61 @@ class TraefikDynamicConfig(BaseConfig):
             )
         )
 
+        # =============================================================
+        # Metrics (Mimir) path rewriting middlewares
+        # =============================================================
+        # /api/v1/metrics/push -> /api/v1/push
+        middlewares["rewrite-metrics-push"] = TraefikMiddlewareConfig(
+            replacePathRegex=TraefikReplacePathRegexMiddlewareConfig(
+                regex="^/api/v1/metrics/push",
+                replacement="/api/v1/push"
+            )
+        )
+        # /api/v1/metrics/* -> /prometheus/api/v1/*
+        middlewares["rewrite-metrics-query"] = TraefikMiddlewareConfig(
+            replacePathRegex=TraefikReplacePathRegexMiddlewareConfig(
+                regex="^/api/v1/metrics/(.*)",
+                replacement="/prometheus/api/v1/$1"
+            )
+        )
+
+        # =============================================================
+        # Logs (Loki) path rewriting middlewares
+        # =============================================================
+        # /api/v1/logs/push -> /loki/api/v1/push
+        middlewares["rewrite-logs-push"] = TraefikMiddlewareConfig(
+            replacePathRegex=TraefikReplacePathRegexMiddlewareConfig(
+                regex="^/api/v1/logs/push",
+                replacement="/loki/api/v1/push"
+            )
+        )
+        # /api/v1/logs/* -> /loki/api/v1/*
+        middlewares["rewrite-logs-query"] = TraefikMiddlewareConfig(
+            replacePathRegex=TraefikReplacePathRegexMiddlewareConfig(
+                regex="^/api/v1/logs/(.*)",
+                replacement="/loki/api/v1/$1"
+            )
+        )
+
+        # =============================================================
+        # Traces (Tempo) path rewriting middlewares
+        # =============================================================
+        # /api/v1/traces/push -> /v1/traces
+        middlewares["rewrite-traces-push"] = TraefikMiddlewareConfig(
+            replacePathRegex=TraefikReplacePathRegexMiddlewareConfig(
+                regex="^/api/v1/traces/push",
+                replacement="/v1/traces"
+            )
+        )
+        # /api/v1/traces/* -> /api/*
+        middlewares["rewrite-traces-query"] = TraefikMiddlewareConfig(
+            replacePathRegex=TraefikReplacePathRegexMiddlewareConfig(
+                regex="^/api/v1/traces/(.*)",
+                replacement="/api/$1"
+            )
+        )
+
+        # Legacy: Strip prefix for Prometheus (deprecated)
         middlewares["strip-prefix-prometheus"] = TraefikMiddlewareConfig(
             stripPrefix=TraefikStripPrefixMiddlewareConfig(
                 prefixes=["/prometheus"]

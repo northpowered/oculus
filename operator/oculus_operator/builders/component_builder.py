@@ -12,6 +12,7 @@ from oculus_operator.builders.grafana_builder import GrafanaBuilder
 from oculus_operator.builders.consul_builder import ConsulBuilder
 from oculus_operator.builders.minio_builder import MinIOBuilder
 from oculus_operator.builders.gateway_builder import GatewayBuilder
+from oculus_operator.builders.alloy_builder import AlloyBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class ComponentBuilder:
             'consul': ConsulBuilder(),
             'minio': MinIOBuilder(),
             'gateway': GatewayBuilder(),
+            'alloy': AlloyBuilder(),
         }
 
     def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
@@ -51,7 +53,8 @@ class ComponentBuilder:
             2. MinIO (if enabled)
             3. Mimir, Loki, Tempo (observability components)
             4. Grafana (visualization)
-            5. Gateway (entrypoint - last)
+            5. Gateway (entrypoint)
+            6. Self-Monitoring/Alloy (observes all components - last)
         """
         all_resources = []
         
@@ -102,7 +105,7 @@ class ComponentBuilder:
             except Exception as e:
                 self.logger.error(f"  ❌ Error building Grafana resources: {e}", exc_info=True)
 
-        # Build Gateway last (entrypoint to all backend services)
+        # Build Gateway (entrypoint to all backend services)
         if 'gateway' in self.builders:
             try:
                 self.logger.info("🌐 Building Gateway (Ingress)...")
@@ -111,6 +114,16 @@ class ComponentBuilder:
                 self.logger.info(f"  ✅ Built {len(gateway_resources)} Gateway resources")
             except Exception as e:
                 self.logger.error(f"  ❌ Error building Gateway resources: {e}", exc_info=True)
+
+        # Build Self-Monitoring (Alloy) - last, depends on gateway
+        if 'alloy' in self.builders:
+            try:
+                self.logger.info("🔍 Building Self-Monitoring (Alloy)...")
+                alloy_resources = self.builders['alloy'].build_all(namespace, spec)
+                all_resources.extend(alloy_resources)
+                self.logger.info(f"  ✅ Built {len(alloy_resources)} Self-Monitoring resources")
+            except Exception as e:
+                self.logger.error(f"  ❌ Error building Self-Monitoring resources: {e}", exc_info=True)
 
         self.logger.info("="*80)
         self.logger.info(f"✨ Total resources built: {len(all_resources)}")

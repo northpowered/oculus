@@ -26,6 +26,14 @@ class ConfigMapKeySelector(BaseModel):
     optional: bool = Field(default=False, description="Whether the key is optional")
 
 
+class FieldRef(BaseModel):
+    """Field reference for downward API."""
+    model_config = ConfigDict(populate_by_name=True)
+    
+    field_path: str = Field(..., alias="fieldPath", description="Path of the field to select")
+    api_version: Optional[str] = Field(None, alias="apiVersion", description="API version")
+
+
 class EnvVarValueFrom(BaseModel):
     """Environment variable value source."""
     model_config = ConfigDict(populate_by_name=True)
@@ -39,6 +47,11 @@ class EnvVarValueFrom(BaseModel):
         None,
         alias="configMapKeyRef",
         description="ConfigMap key reference"
+    )
+    field_ref: Optional[FieldRef] = Field(
+        None,
+        alias="fieldRef",
+        description="Field reference (downward API)"
     )
 
 
@@ -186,8 +199,8 @@ class VolumeSpec(BaseModel):
     )
 
 
-class SecurityContext(BaseModel):
-    """Pod security context."""
+class PodSecurityContext(BaseModel):
+    """Pod-level security context."""
     model_config = ConfigDict(populate_by_name=True)
     
     fs_group: Optional[int] = Field(None, alias="fsGroup", description="File system group ID")
@@ -202,6 +215,34 @@ class SecurityContext(BaseModel):
         None,
         alias="supplementalGroups",
         description="Supplemental group IDs"
+    )
+
+
+class SecurityContext(BaseModel):
+    """Container-level security context."""
+    model_config = ConfigDict(populate_by_name=True)
+    
+    run_as_user: Optional[int] = Field(None, alias="runAsUser", description="User ID to run as")
+    run_as_group: Optional[int] = Field(None, alias="runAsGroup", description="Group ID to run as")
+    run_as_non_root: Optional[bool] = Field(
+        None,
+        alias="runAsNonRoot",
+        description="Run as non-root user"
+    )
+    allow_privilege_escalation: Optional[bool] = Field(
+        None,
+        alias="allowPrivilegeEscalation",
+        description="Allow privilege escalation"
+    )
+    read_only_root_filesystem: Optional[bool] = Field(
+        None,
+        alias="readOnlyRootFilesystem",
+        description="Read-only root filesystem"
+    )
+    privileged: Optional[bool] = Field(None, description="Run container in privileged mode")
+    capabilities: Optional[Dict[str, List[str]]] = Field(
+        None,
+        description="Capabilities to add/drop"
     )
 
 
@@ -221,10 +262,30 @@ class ContainerSpec(BaseModel):
         alias="volumeMounts",
         description="Volume mounts"
     )
-    probes: Optional[ProbeConfig] = Field(None, description="Health probes")
+    probes: Optional[ProbeConfig] = Field(None, description="Health probes (legacy)")
+    liveness_probe: Optional[ProbeSpec] = Field(
+        None,
+        alias="livenessProbe",
+        description="Liveness probe"
+    )
+    readiness_probe: Optional[ProbeSpec] = Field(
+        None,
+        alias="readinessProbe",
+        description="Readiness probe"
+    )
+    startup_probe: Optional[ProbeSpec] = Field(
+        None,
+        alias="startupProbe",
+        description="Startup probe"
+    )
     image_pull_policy: Optional[str] = Field(
         None,
         alias="imagePullPolicy",
         description="Image pull policy (Always, IfNotPresent, Never)"
+    )
+    security_context: Optional[SecurityContext] = Field(
+        None,
+        alias="securityContext",
+        description="Container security context"
     )
 

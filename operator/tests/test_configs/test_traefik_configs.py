@@ -52,12 +52,32 @@ class TestTraefikStaticConfig:
 
     def test_access_log_enabled(self):
         """Test access log configuration."""
-        config = TraefikStaticConfig.from_oculus_spec(
-            enable_access_log=True
-        )
+        config = TraefikStaticConfig.from_oculus_spec(enable_access_log=True)
 
         assert config.accessLog is not None
         assert config.accessLog.format == "json"
+
+    def test_dashboard_enabled(self):
+        """Test dashboard configuration with dynamic routing (no insecure mode)."""
+        config = TraefikStaticConfig.from_oculus_spec(enable_dashboard=True)
+
+        # Dashboard should be enabled but without insecure mode
+        # (insecure=true creates default "traefik" entrypoint that conflicts with "web")
+        assert config.api is not None
+        assert config.api.dashboard is True
+        assert config.api.insecure is False  # Uses dynamic routes instead
+
+        # Metrics entrypoint should have no TLS (HTTP only)
+        assert "metrics" in config.entryPoints
+        assert config.entryPoints["metrics"].address == ":9090"
+        assert config.entryPoints["metrics"].http is None  # No TLS config
+
+    def test_dashboard_disabled(self):
+        """Test dashboard can be disabled."""
+        config = TraefikStaticConfig.from_oculus_spec(enable_dashboard=False)
+
+        # API should be None when dashboard is disabled
+        assert config.api is None
 
     def test_mtls_enabled(self):
         """Test mTLS configuration."""
@@ -118,12 +138,12 @@ class TestTraefikDynamicConfig:
         )
 
         # Check routers
-        assert "mimir-write" in config.http.routers
-        assert "mimir-query" in config.http.routers
-        assert "loki-write" in config.http.routers
-        assert "loki-query" in config.http.routers
-        assert "tempo-write" in config.http.routers
-        assert "tempo-query" in config.http.routers
+        assert "metrics-write" in config.http.routers
+        assert "metrics-query" in config.http.routers
+        assert "logs-write" in config.http.routers
+        assert "logs-query" in config.http.routers
+        assert "traces-write" in config.http.routers
+        assert "traces-query" in config.http.routers
 
         # Check services
         assert "mimir-distributor" in config.http.services
@@ -147,12 +167,12 @@ class TestTraefikDynamicConfig:
         )
 
         # Mimir should exist
-        assert "mimir-write" in config.http.routers
+        assert "metrics-write" in config.http.routers
         assert "mimir-distributor" in config.http.services
 
         # Loki and Tempo should not
-        assert "loki-write" not in config.http.routers
-        assert "tempo-write" not in config.http.routers
+        assert "logs-write" not in config.http.routers
+        assert "traces-write" not in config.http.routers
 
     def test_namespace_in_service_urls(self):
         """Test that namespace is correctly included in service URLs."""
@@ -214,7 +234,7 @@ class TestTraefikDynamicConfig:
         assert config.http.middlewares["compression"].compress is not None
 
         # Routers should use compression
-        assert "compression" in config.http.routers["mimir-write"].middlewares
+        assert "compression" in config.http.routers["metrics-write"].middlewares
 
     def test_rate_limit_middleware(self):
         """Test rate limit middleware."""

@@ -14,6 +14,7 @@ from oculus_operator.builders.consul_builder import ConsulBuilder
 from oculus_operator.builders.minio_builder import MinIOBuilder
 from oculus_operator.builders.gateway_builder import GatewayBuilder
 from oculus_operator.builders.component_builder import ComponentBuilder
+from oculus_operator.builders.alloy_builder import AlloyBuilder
 
 __all__ = [
     "BaseComponentBuilder",
@@ -25,5 +26,6 @@ __all__ = [
     "MinIOBuilder",
     "GatewayBuilder",
     "ComponentBuilder",
+    "AlloyBuilder",
 ]
 

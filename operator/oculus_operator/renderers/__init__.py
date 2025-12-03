@@ -7,6 +7,7 @@ from oculus_operator.renderers.tempo_renderer import TempoRenderer
 from oculus_operator.renderers.grafana_renderer import GrafanaRenderer
 from oculus_operator.renderers.traefik_renderer import TraefikRenderer
 from oculus_operator.renderers.consul_renderer import ConsulRenderer
+from oculus_operator.renderers.alloy_renderer import AlloyRenderer
 
 __all__ = [
     "ConfigRenderer",
@@ -16,5 +17,6 @@ __all__ = [
     "GrafanaRenderer",
     "TraefikRenderer",
     "ConsulRenderer",
+    "AlloyRenderer",
 ]
 

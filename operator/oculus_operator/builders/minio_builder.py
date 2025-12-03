@@ -35,7 +35,9 @@ from oculus_operator.k8s_models.base import (
     VolumeSpec,
     EmptyDirVolumeSource,
     SecurityContext,
+    PodSecurityContext,
 )
+from oculus_operator.constants.ports import MINIO_PORTS
 from oculus_operator.k8s_models.statefulset import (
     VolumeClaimTemplate,
     StorageResourceRequirements,
@@ -157,11 +159,11 @@ class MinIOBuilder(BaseComponentBuilder):
         container = ContainerSpec(
             name=self.component_name,
             image=self.get_image(spec),
-            args=["server", "/data", "--console-address", ":9001"],
+            args=["server", "/data", "--console-address", f":{MINIO_PORTS.console}"],
             env=env_vars,
             ports=[
-                PortSpec(name="api", container_port=9000),
-                PortSpec(name="console", container_port=9001),
+                PortSpec(name="api", container_port=MINIO_PORTS.api),
+                PortSpec(name="console", container_port=MINIO_PORTS.console),
             ],
             volume_mounts=[
                 VolumeMountSpec(name="data", mount_path="/data"),
@@ -200,8 +202,8 @@ class MinIOBuilder(BaseComponentBuilder):
 
         pod_template = PodTemplateSpec(
             containers=[container],
-            service_account=self.component_name,
-            security_context=SecurityContext(fs_group=1000, run_as_user=1000),
+            service_account_name=self.component_name,
+            security_context=PodSecurityContext(fs_group=1000, run_as_user=1000),
             volumes=volumes,
             labels=labels,
         )
@@ -230,8 +232,8 @@ class MinIOBuilder(BaseComponentBuilder):
             labels=labels,
             selector=selector,
             ports=[
-                ServicePort(name="api", port=9000, target_port=9000),
-                ServicePort(name="console", port=9001, target_port=9001),
+                ServicePort(name="api", port=MINIO_PORTS.api, target_port=MINIO_PORTS.api),
+                ServicePort(name="console", port=MINIO_PORTS.console, target_port=MINIO_PORTS.console),
             ],
             type="ClusterIP",
         )
@@ -249,8 +251,8 @@ class MinIOBuilder(BaseComponentBuilder):
             labels=labels,
             selector=selector,
             ports=[
-                ServicePort(name="api", port=9000, target_port=9000),
-                ServicePort(name="console", port=9001, target_port=9001),
+                ServicePort(name="api", port=MINIO_PORTS.api, target_port=MINIO_PORTS.api),
+                ServicePort(name="console", port=MINIO_PORTS.console, target_port=MINIO_PORTS.console),
             ],
             type="ClusterIP",
             cluster_ip="None",  # Makes it a headless service
@@ -302,7 +304,7 @@ class MinIOBuilder(BaseComponentBuilder):
             command=["/bin/sh", "-c"],
             args=[bucket_script],
             env=[
-                EnvVarSpec(name="MINIO_ENDPOINT", value=f"http://{self.component_name}.{namespace}.svc.cluster.local:9000"),
+                EnvVarSpec(name="MINIO_ENDPOINT", value=f"http://{self.component_name}.{namespace}.svc.cluster.local:{MINIO_PORTS.api}"),
                 EnvVarSpec(name="MINIO_ROOT_USER", value="minioadmin"),
                 EnvVarSpec(name="MINIO_ROOT_PASSWORD", value="minioadmin"),
             ],

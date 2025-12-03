@@ -7,6 +7,12 @@ import logging
 from typing import Dict, Any, Optional
 from oculus_operator.models import OculusSpec
 from oculus_operator.templates.base import ConfigTemplate
+from oculus_operator.constants.ports import (
+    MIMIR_PORTS,
+    LOKI_PORTS,
+    TEMPO_PORTS,
+    GATEWAY_PORTS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +43,15 @@ class TraefikStaticConfigTemplate(ConfigTemplate):
             "log": self._build_logging(spec),
         }
 
+        # Add API/Dashboard if enabled
+        if spec.gateway.routing and spec.gateway.routing.enable_dashboard:
+            config["api"] = {
+                "dashboard": True,
+                # Note: No "insecure: true" - instead, we explicitly route via
+                # dynamic config to avoid Traefik creating a default "traefik"
+                # entrypoint on port 8080 which conflicts with "web" entrypoint
+            }
+
         # Add metrics if enabled
         if spec.gateway.routing and spec.gateway.routing.enable_metrics:
             config["metrics"] = self._build_metrics()
@@ -55,12 +70,12 @@ class TraefikStaticConfigTemplate(ConfigTemplate):
     def _build_entrypoints(self, spec: OculusSpec) -> Dict[str, Any]:
         """Build entrypoints configuration."""
         entrypoints = {
-            "web": {"address": ":8080"},
+            "web": {"address": f":{GATEWAY_PORTS.web}"},
             "websecure": {
-                "address": ":8443",
+                "address": f":{GATEWAY_PORTS.websecure}",
                 "http": {"tls": {}}
             },
-            "metrics": {"address": ":9090"}
+            "metrics": {"address": f":{GATEWAY_PORTS.metrics}"}
         }
 
         # Add TLS options to websecure if mTLS enabled
@@ -151,7 +166,18 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
         }
 
     def _build_routers(self, spec: OculusSpec) -> Dict[str, Any]:
-        """Build HTTP routers."""
+        """Build HTTP routers.
+        
+        Unified API routes:
+        - /api/v1/metrics/* -> Mimir
+        - /api/v1/logs/* -> Loki  
+        - /api/v1/traces/* -> Tempo
+        
+        Native Grafana routes (for datasource compatibility):
+        - /api/v1/* -> Mimir (Prometheus API)
+        - /loki/api/v1/* -> Loki (Loki API)
+        - /api/* -> Tempo (Tempo API)
+        """
         routers = {}
 
         # Build middleware list
@@ -159,49 +185,146 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
         if spec.gateway.routing and spec.gateway.routing.enable_compression:
             middlewares.append("compression")
 
-        # Mimir routes
+        # =================================================================
+        # Mimir routes - Unified API (/api/v1/metrics/*)
+        # =================================================================
         if self._should_enable_component(spec, 'mimir'):
-            routers["mimir-write"] = {
-                "rule": "PathPrefix(`/api/v1/push`)",
+            # Write endpoint: /api/v1/metrics/push -> Mimir /api/v1/push
+            routers["metrics-write"] = {
+                "rule": "PathPrefix(`/api/v1/metrics/push`)",
                 "service": "mimir-distributor",
-                "entryPoints": ["websecure"],
-                "middlewares": middlewares.copy()
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares + ["rewrite-metrics-push"],
+                "priority": 10  # Higher priority than native routes
             }
-            routers["mimir-query"] = {
-                "rule": "PathPrefix(`/prometheus/`)",
+            # Query endpoints: /api/v1/metrics/* -> Mimir /prometheus/api/v1/*
+            # Includes all Prometheus-compatible query endpoints for Grafana datasource:
+            # - query (instant queries)
+            # - query_range (range queries)
+            # - query_exemplars (exemplar queries)
+            # - series (get series by label matchers)
+            # - active_series (get active series)
+            # - labels (get label names)
+            # - label/{name}/values (get label values)
+            # - metadata (get metric metadata)
+            # - read (remote read)
+            # - cardinality/label_names (label names cardinality)
+            # - cardinality/label_values (label values cardinality)
+            routers["metrics-query"] = {
+                "rule": (
+                    "PathPrefix(`/api/v1/metrics/query`) || "
+                    "PathPrefix(`/api/v1/metrics/query_range`) || "
+                    "PathPrefix(`/api/v1/metrics/query_exemplars`) || "
+                    "PathPrefix(`/api/v1/metrics/series`) || "
+                    "PathPrefix(`/api/v1/metrics/active_series`) || "
+                    "PathPrefix(`/api/v1/metrics/labels`) || "
+                    "PathPrefix(`/api/v1/metrics/label/`) || "
+                    "PathPrefix(`/api/v1/metrics/metadata`) || "
+                    "PathPrefix(`/api/v1/metrics/read`) || "
+                    "PathPrefix(`/api/v1/metrics/cardinality/`)"
+                ),
                 "service": "mimir-query-frontend",
-                "entryPoints": ["websecure"],
-                "middlewares": middlewares + ["strip-prefix-prometheus"]
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares + ["rewrite-metrics-query"],
+                "priority": 10  # Higher priority than native routes
+            }
+            
+            
+            # Native Prometheus API routes for Grafana datasource compatibility
+            # These have LOWEST priority (1) to avoid conflicts with unified routes
+            # Grafana Prometheus datasource hardcodes /api/v1/* paths
+            routers["prometheus-native"] = {
+                "rule": "PathPrefix(`/api/v1/`)",
+                "service": "mimir-query-frontend",
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares + ["rewrite-prometheus-query"],
+                "priority": 1  # LOWEST priority - only matches if unified routes don't
             }
 
-        # Loki routes
+        # =================================================================
+        # Loki routes - Unified API (/api/v1/logs/*)
+        # =================================================================
         if self._should_enable_component(spec, 'loki'):
-            routers["loki-write"] = {
-                "rule": "PathPrefix(`/loki/api/v1/push`)",
+            # Write endpoint: /api/v1/logs/push -> Loki /loki/api/v1/push
+            routers["logs-write"] = {
+                "rule": "PathPrefix(`/api/v1/logs/push`)",
                 "service": "loki-distributor",
-                "entryPoints": ["websecure"],
-                "middlewares": middlewares.copy()
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares + ["rewrite-logs-push"],
+                "priority": 10
             }
-            routers["loki-query"] = {
-                "rule": "PathPrefix(`/loki/api/v1/query`) || PathPrefix(`/loki/api/v1/labels`) || PathPrefix(`/loki/api/v1/label/`)",
+            # Query endpoints: /api/v1/logs/* -> Loki /loki/api/v1/*
+            routers["logs-query"] = {
+                "rule": (
+                    "PathPrefix(`/api/v1/logs/query`) || "
+                    "PathPrefix(`/api/v1/logs/labels`) || "
+                    "PathPrefix(`/api/v1/logs/label/`) || "
+                    "PathPrefix(`/api/v1/logs/tail`)"
+                ),
                 "service": "loki-query-frontend",
-                "entryPoints": ["websecure"],
-                "middlewares": middlewares.copy()
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares + ["rewrite-logs-query"],
+                "priority": 10
+            }
+            
+            
+            # Native Loki API routes for Grafana datasource compatibility  
+            # These have LOWEST priority (1) to avoid conflicts with unified routes
+            # Grafana Loki datasource hardcodes /loki/api/v1/* paths
+            routers["loki-native"] = {
+                "rule": "PathPrefix(`/loki/api/v1/`)",
+                "service": "loki-query-frontend",
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares,
+                "priority": 1  # LOWEST priority
             }
 
-        # Tempo routes
+        # =================================================================
+        # Tempo routes - Unified API (/api/v1/traces/*)
+        # =================================================================
         if self._should_enable_component(spec, 'tempo'):
-            routers["tempo-write"] = {
-                "rule": "PathPrefix(`/api/v2/spans`) || PathPrefix(`/v1/traces`)",
+            # Write endpoint: /api/v1/traces/push -> Tempo /v1/traces (OTLP)
+            routers["traces-write"] = {
+                "rule": "PathPrefix(`/api/v1/traces/push`)",
                 "service": "tempo-distributor",
-                "entryPoints": ["websecure"],
-                "middlewares": middlewares.copy()
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares + ["rewrite-traces-push"],
+                "priority": 10
             }
-            routers["tempo-query"] = {
-                "rule": "PathPrefix(`/api/traces/`) || PathPrefix(`/api/search/`) || PathPrefix(`/api/echo`)",
-                "service": "tempo-query-frontend",
-                "entryPoints": ["websecure"],
-                "middlewares": middlewares.copy()
+            # Query endpoints: /api/v1/traces/* -> Tempo /api/*
+            routers["traces-query"] = {
+                "rule": (
+                    "PathPrefix(`/api/v1/traces/query`) || "
+                    "PathPrefix(`/api/v1/traces/search`)"
+                ),
+                "service": "tempo-querier",
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares + ["rewrite-traces-query"],
+                "priority": 10
+            }
+            
+            
+            # Native Tempo API routes for Grafana datasource compatibility
+            # These have LOWEST priority (1) to avoid conflicts with unified routes
+            # Grafana Tempo datasource hardcodes /api/* paths  
+            routers["tempo-native"] = {
+                "rule": "PathPrefix(`/api/search`) || PathPrefix(`/api/traces/`)",
+                "service": "tempo-querier",
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares,
+                "priority": 1  # LOWEST priority
+            }
+
+        # =================================================================
+        # Traefik Dashboard & API Routes (if dashboard enabled)
+        # =================================================================
+        if spec.gateway.routing and spec.gateway.routing.enable_dashboard:
+            # Dashboard UI - accessible on metrics entrypoint
+            routers["dashboard"] = {
+                "rule": "PathPrefix(`/dashboard`) || PathPrefix(`/api`)",
+                "service": "api@internal",  # Special internal service
+                "entryPoints": ["metrics"],  # Only on metrics port
+                "priority": 100  # Highest priority
             }
 
         return routers
@@ -213,31 +336,31 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
         # Get health check configuration
         health_check = self._get_health_check_config(spec)
 
-        # Mimir services
+        # Mimir services (uses port 8080)
         if self._should_enable_component(spec, 'mimir'):
             services["mimir-distributor"] = self._create_service_config(
-                namespace, "mimir-distributor", 8080, health_check
+                namespace, "mimir-distributor", MIMIR_PORTS.http, health_check
             )
             services["mimir-query-frontend"] = self._create_service_config(
-                namespace, "mimir-query-frontend", 8080, health_check
+                namespace, "mimir-query-frontend", MIMIR_PORTS.http, health_check
             )
 
-        # Loki services
+        # Loki services (uses port 3100)
         if self._should_enable_component(spec, 'loki'):
             services["loki-distributor"] = self._create_service_config(
-                namespace, "loki-distributor", 8080, health_check
+                namespace, "loki-distributor", LOKI_PORTS.http, health_check
             )
             services["loki-query-frontend"] = self._create_service_config(
-                namespace, "loki-query-frontend", 8080, health_check
+                namespace, "loki-query-frontend", LOKI_PORTS.http, health_check
             )
 
-        # Tempo services
+        # Tempo services (uses port 3200)
         if self._should_enable_component(spec, 'tempo'):
             services["tempo-distributor"] = self._create_service_config(
-                namespace, "tempo-distributor", 8080, health_check
+                namespace, "tempo-distributor", TEMPO_PORTS.http, health_check
             )
-            services["tempo-query-frontend"] = self._create_service_config(
-                namespace, "tempo-query-frontend", 8080, health_check
+            services["tempo-querier"] = self._create_service_config(
+                namespace, "tempo-querier", TEMPO_PORTS.http, health_check
             )
 
         return services
@@ -288,7 +411,69 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
             }
         }
 
-        # Strip prefix middleware for Prometheus path
+        # =============================================================
+        # Metrics (Mimir) path rewriting middlewares
+        # =============================================================
+        # /api/v1/metrics/push -> /api/v1/push
+        middlewares["rewrite-metrics-push"] = {
+            "replacePathRegex": {
+                "regex": "^/api/v1/metrics/push",
+                "replacement": "/api/v1/push"
+            }
+        }
+        # /api/v1/metrics/query -> /prometheus/api/v1/query
+        middlewares["rewrite-metrics-query"] = {
+            "replacePathRegex": {
+                "regex": "^/api/v1/metrics/(.*)",
+                "replacement": "/prometheus/api/v1/$1"
+            }
+        }
+        # Native Prometheus API (for Grafana): /api/v1/* -> /prometheus/api/v1/*
+        middlewares["rewrite-prometheus-query"] = {
+            "replacePathRegex": {
+                "regex": "^/api/v1/(.*)",
+                "replacement": "/prometheus/api/v1/$1"
+            }
+        }
+
+        # =============================================================
+        # Logs (Loki) path rewriting middlewares
+        # =============================================================
+        # /api/v1/logs/push -> /loki/api/v1/push
+        middlewares["rewrite-logs-push"] = {
+            "replacePathRegex": {
+                "regex": "^/api/v1/logs/push",
+                "replacement": "/loki/api/v1/push"
+            }
+        }
+        # /api/v1/logs/query -> /loki/api/v1/query
+        middlewares["rewrite-logs-query"] = {
+            "replacePathRegex": {
+                "regex": "^/api/v1/logs/(.*)",
+                "replacement": "/loki/api/v1/$1"
+            }
+        }
+
+        # =============================================================
+        # Traces (Tempo) path rewriting middlewares
+        # =============================================================
+        # /api/v1/traces/push -> /v1/traces (OTLP endpoint)
+        middlewares["rewrite-traces-push"] = {
+            "replacePathRegex": {
+                "regex": "^/api/v1/traces/push",
+                "replacement": "/v1/traces"
+            }
+        }
+        # /api/v1/traces/query -> /api/traces
+        # /api/v1/traces/search -> /api/search
+        middlewares["rewrite-traces-query"] = {
+            "replacePathRegex": {
+                "regex": "^/api/v1/traces/(.*)",
+                "replacement": "/api/$1"
+            }
+        }
+
+        # Legacy: Strip prefix middleware for Prometheus path (deprecated)
         middlewares["strip-prefix-prometheus"] = {
             "stripPrefix": {
                 "prefixes": ["/prometheus"]

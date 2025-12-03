@@ -182,20 +182,31 @@ class TestGrafanaDatasourcesConfig:
 
     def test_mimir_datasource_settings(self):
         """Test Mimir datasource settings."""
-        config = GrafanaDatasourcesConfig.for_namespace(
-            namespace="oculus", multitenancy_enabled=False
+        # Test with gateway (default)
+        config_gateway = GrafanaDatasourcesConfig.for_namespace(
+            namespace="oculus", multitenancy_enabled=False, use_gateway=True
         )
-
-        mimir = next(ds for ds in config.datasources if ds.name == "Mimir")
-        assert mimir.type == "prometheus"
-        assert mimir.isDefault is True
-        assert "mimir-query-frontend.oculus.svc.cluster.local:8080" in mimir.url
-        assert mimir.jsonData.httpMethod == "POST"
+        mimir_gateway = next(ds for ds in config_gateway.datasources if ds.name == "Mimir")
+        assert mimir_gateway.type == "prometheus"
+        assert mimir_gateway.isDefault is True
+        assert "oculus-gateway.oculus.svc.cluster.local" in mimir_gateway.url
+        assert mimir_gateway.jsonData.httpMethod == "POST"
+        assert mimir_gateway.jsonData.prometheusType == "mimir"
+        assert mimir_gateway.jsonData.httpHeaderName1 == "X-Scope-OrgID"
+        assert mimir_gateway.secureJsonData.httpHeaderValue1 == "default"
+        
+        # Test with direct connection
+        config_direct = GrafanaDatasourcesConfig.for_namespace(
+            namespace="oculus", multitenancy_enabled=False, use_gateway=False
+        )
+        mimir_direct = next(ds for ds in config_direct.datasources if ds.name == "Mimir")
+        assert "mimir-query-frontend.oculus.svc.cluster.local:8080" in mimir_direct.url
+        assert mimir_direct.jsonData.prometheusType == "mimir"
 
     def test_loki_datasource_settings(self):
         """Test Loki datasource settings."""
         config = GrafanaDatasourcesConfig.for_namespace(
-            namespace="oculus", multitenancy_enabled=False
+            namespace="oculus", multitenancy_enabled=False, use_gateway=False
         )
 
         loki = next(ds for ds in config.datasources if ds.name == "Loki")
@@ -206,7 +217,7 @@ class TestGrafanaDatasourcesConfig:
     def test_tempo_datasource_settings(self):
         """Test Tempo datasource settings."""
         config = GrafanaDatasourcesConfig.for_namespace(
-            namespace="oculus", multitenancy_enabled=False
+            namespace="oculus", multitenancy_enabled=False, use_gateway=False
         )
 
         tempo = next(ds for ds in config.datasources if ds.name == "Tempo")
@@ -255,21 +266,36 @@ class TestGrafanaDatasourcesConfig:
             namespace="oculus", multitenancy_enabled=True, default_tenant="default"
         )
 
+        # Mimir always has tenant header set to "default"
+        mimir = next(ds for ds in config.datasources if ds.name == "Mimir")
+        assert mimir.jsonData.httpHeaderName1 == "X-Scope-OrgID"
+        assert mimir.secureJsonData is not None
+        assert mimir.secureJsonData.httpHeaderValue1 == "default"
+
+        # Loki and Tempo use environment variable format when multitenancy enabled
         for ds in config.datasources:
-            assert ds.jsonData.httpHeaderName1 == "X-Scope-OrgID"
-            assert ds.secureJsonData is not None
-            assert "DEFAULT_TENANT_ID" in ds.secureJsonData.httpHeaderValue1
+            if ds.name in ["Loki", "Tempo"]:
+                assert ds.jsonData.httpHeaderName1 == "X-Scope-OrgID"
+                assert ds.secureJsonData is not None
+                assert "DEFAULT_TENANT_ID" in ds.secureJsonData.httpHeaderValue1
 
     def test_multitenancy_disabled(self):
-        """Test that headers are not added when multitenancy disabled."""
+        """Test tenant header behavior when multitenancy disabled."""
         config = GrafanaDatasourcesConfig.for_namespace(
             namespace="oculus", multitenancy_enabled=False
         )
 
+        # Mimir ALWAYS has tenant header set to "default"
         mimir = next(ds for ds in config.datasources if ds.name == "Mimir")
-        # Headers should not be set when multitenancy disabled
-        assert mimir.jsonData.httpHeaderName1 is None
-        assert mimir.secureJsonData is None
+        assert mimir.jsonData.httpHeaderName1 == "X-Scope-OrgID"
+        assert mimir.secureJsonData is not None
+        assert mimir.secureJsonData.httpHeaderValue1 == "default"
+
+        # Loki and Tempo should NOT have headers when multitenancy disabled
+        for ds in config.datasources:
+            if ds.name in ["Loki", "Tempo"]:
+                # These should not have tenant headers when multitenancy disabled
+                assert ds.jsonData.httpHeaderName1 is None or ds.secureJsonData is None
 
     def test_to_yaml(self):
         """Test YAML serialization."""

@@ -34,6 +34,7 @@ class MimirKVStoreConfig(BaseConfig):
     """KV store configuration for Mimir rings."""
 
     store: str = Field(default="consul")  # consul, etcd, memberlist
+    prefix: str = Field(default="mimir/")
     consul: Optional[MimirConsulConfig] = Field(default=None)
 
 

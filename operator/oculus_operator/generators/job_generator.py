@@ -16,6 +16,7 @@ from oculus_operator.k8s_models.base import (
     ProbeSpec,
     VolumeSpec,
     SecurityContext,
+    PodSecurityContext,
     ResourceConfig,
 )
 
@@ -91,7 +92,7 @@ class JobGenerator(BaseGenerator):
         pod_spec = client.V1PodSpec(
             containers=containers,
             init_containers=init_containers,
-            service_account_name=template.service_account,
+            service_account_name=template.service_account_name,
             security_context=self._create_security_context(template.security_context)
             if template.security_context
             else None,
@@ -202,9 +203,9 @@ class JobGenerator(BaseGenerator):
         return client.V1ResourceRequirements(requests=requests, limits=limits)
 
     def _create_security_context(
-        self, security_context: SecurityContext
+        self, security_context: PodSecurityContext
     ) -> client.V1PodSecurityContext:
-        """Create V1PodSecurityContext from SecurityContext."""
+        """Create V1PodSecurityContext from PodSecurityContext."""
         return client.V1PodSecurityContext(
             run_as_user=security_context.run_as_user,
             run_as_group=security_context.run_as_group,

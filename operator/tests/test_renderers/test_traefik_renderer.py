@@ -107,12 +107,12 @@ class TestTraefikRenderer:
 
         # Check all components have routes
         routers = config["http"]["routers"]
-        assert "mimir-write" in routers
-        assert "mimir-query" in routers
-        assert "loki-write" in routers
-        assert "loki-query" in routers
-        assert "tempo-write" in routers
-        assert "tempo-query" in routers
+        assert "metrics-write" in routers
+        assert "metrics-query" in routers
+        assert "logs-write" in routers
+        assert "logs-query" in routers
+        assert "traces-write" in routers
+        assert "traces-query" in routers
 
     def test_render_dynamic_namespace(self, full_spec):
         """Test namespace is correctly used in service URLs."""

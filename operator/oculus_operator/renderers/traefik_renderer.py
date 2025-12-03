@@ -43,20 +43,20 @@ class TraefikRenderer(ConfigRenderer):
                 if (self.spec.gateway and self.spec.gateway.routing)
                 else True
             ),
+            enable_dashboard=(
+                self.spec.gateway.routing.enable_dashboard
+                if (self.spec.gateway and self.spec.gateway.routing)
+                else True
+            ),
             mtls_enabled=mtls_enabled,
             mtls_client_auth=(
                 self.spec.gateway.mtls.client_auth
-                if mtls_enabled else "RequireAndVerifyClientCert"
+                if mtls_enabled
+                else "RequireAndVerifyClientCert"
             ),
-            mtls_ca_path=(
-                "/etc/traefik/certs/ca/ca.crt" if mtls_enabled else None
-            ),
-            mtls_cert_path=(
-                "/etc/traefik/certs/tls.crt" if mtls_enabled else None
-            ),
-            mtls_key_path=(
-                "/etc/traefik/certs/tls.key" if mtls_enabled else None
-            ),
+            mtls_ca_path="/etc/traefik/certs/ca/ca.crt" if mtls_enabled else None,
+            mtls_cert_path="/etc/traefik/certs/tls.crt" if mtls_enabled else None,
+            mtls_key_path="/etc/traefik/certs/tls.key" if mtls_enabled else None,
         )
 
         return config.to_yaml()

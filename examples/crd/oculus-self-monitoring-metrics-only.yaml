@@ -1,0 +1,48 @@
+---
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-metrics-only
+  namespace: oculus-system
+spec:
+  namespace: oculus
+  
+  storage:
+    s3:
+      endpoint: "http://minio:9000"
+  
+  mimir:
+    enabled: true
+  
+  loki:
+    enabled: true
+  
+  grafana:
+    enabled: true
+  
+  gateway:
+    enabled: true
+  
+  # Self-monitoring: Collect only metrics, disable logs
+  # Useful when you only need platform metrics or want to reduce resource usage
+  selfMonitoring:
+    enabled: true
+    tenant: "platform-metrics"
+    
+    # Enable metrics collection
+    metrics:
+      enabled: true
+    
+    # Disable logs collection to save resources
+    logs:
+      enabled: false
+    
+    # Optimize for metrics-only workload
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+

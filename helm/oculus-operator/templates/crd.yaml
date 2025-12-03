@@ -319,6 +319,43 @@ spec:
                           type: integer
                           minimum: 1
                           maximum: 100
+                    database:
+                      type: object
+                      description: "Database configuration for Grafana"
+                      properties:
+                        type:
+                          type: string
+                          default: "sqlite3"
+                          enum: ["sqlite3", "mysql", "postgres"]
+                          description: "Database type"
+                        host:
+                          type: string
+                          description: "Database host"
+                        port:
+                          type: integer
+                          description: "Database port"
+                        name:
+                          type: string
+                          description: "Database name"
+                        user:
+                          type: string
+                          description: "Database user"
+                        password:
+                          type: string
+                          description: "Database password (not recommended, use secretName instead)"
+                        sslMode:
+                          type: string
+                          enum: ["disable", "require", "verify-ca", "verify-full"]
+                          description: "SSL mode for PostgreSQL connections"
+                        secretName:
+                          type: string
+                          description: "Name of the Kubernetes Secret containing database credentials"
+                        secretUserKey:
+                          type: string
+                          description: "Key in Secret for username"
+                        secretPasswordKey:
+                          type: string
+                          description: "Key in Secret for password"
                     ingress:
                       type: object
                       description: "Ingress configuration for external Grafana access"
@@ -766,6 +803,79 @@ spec:
                       type: boolean
                       default: true
                       description: "Automatically create S3 buckets for enabled components (Mimir, Loki, Tempo)"
+                selfMonitoring:
+                  type: object
+                  description: "Self-monitoring configuration for automatic observability of Oculus components using Grafana Alloy"
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                      description: "Enable self-monitoring agent. When enabled, a Grafana Alloy agent is deployed to collect metrics and logs from all Oculus components in the namespace."
+                    version:
+                      type: string
+                      default: "1.4.0"
+                      description: "Grafana Alloy image version/tag"
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 3
+                      default: 1
+                      description: "Number of self-monitoring agent replicas"
+                    tenant:
+                      type: string
+                      default: "default"
+                      description: "Tenant ID used in X-Scope-OrgID header for multi-tenancy"
+                    logLevel:
+                      type: string
+                      enum: ["debug", "info", "warn", "error"]
+                      default: "info"
+                      description: "Logging level for the Alloy agent"
+                    scrapeInterval:
+                      type: string
+                      default: "30s"
+                      description: "Prometheus scrape interval for metrics collection (e.g., '30s', '1m')"
+                    metrics:
+                      type: object
+                      description: "Metrics collection configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: true
+                          description: "Enable Prometheus metrics collection from Oculus components"
+                    logs:
+                      type: object
+                      description: "Logs collection configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: true
+                          description: "Enable log collection from Oculus component pods"
+                    resources:
+                      type: object
+                      description: "Resource configuration for self-monitoring agent pods"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              default: "100m"
+                              description: "CPU request"
+                            memory:
+                              type: string
+                              default: "256Mi"
+                              description: "Memory request"
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              default: "500m"
+                              description: "CPU limit"
+                            memory:
+                              type: string
+                              default: "512Mi"
+                              description: "Memory limit"
             status:
               type: object
               properties:

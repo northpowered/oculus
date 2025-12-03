@@ -37,6 +37,7 @@ distributor:
   ring:
     kvstore:
       store: consul
+      prefix: mimir/
       consul:
         host: {consul_host}
         http_client_timeout: 20s
@@ -91,6 +92,7 @@ ingester:
   ring:
     kvstore:
       store: consul
+      prefix: mimir/
       consul:
         host: {consul_host}
         http_client_timeout: 20s
@@ -289,6 +291,7 @@ store_gateway:
   sharding_ring:
     kvstore:
       store: consul
+      prefix: mimir/
       consul:
         host: {consul_host}
         http_client_timeout: 20s
@@ -363,6 +366,7 @@ compactor:
   sharding_ring:
     kvstore:
       store: consul
+      prefix: mimir/
       consul:
         host: {consul_host}
         http_client_timeout: 20s

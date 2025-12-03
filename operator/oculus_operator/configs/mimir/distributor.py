@@ -1,12 +1,13 @@
 """Mimir Distributor configuration."""
 
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import Field
 from oculus_operator.configs.base import BaseConfig
 from oculus_operator.configs.mimir.common import (
     MimirServerConfig,
     MimirActivityTrackerConfig,
     MimirDistributorRingConfig,
+    MimirIngesterRingConfig,
     MimirKVStoreConfig,
     MimirConsulConfig,
 )
@@ -27,6 +28,12 @@ class MimirDistributorSettings(BaseConfig):
     ring: MimirDistributorRingConfig
 
 
+class MimirIngesterRefConfig(BaseConfig):
+    """Ingester reference config for Distributor to find ingesters."""
+
+    ring: MimirIngesterRingConfig
+
+
 class MimirDistributorFullConfig(BaseConfig):
     """Complete Mimir Distributor configuration."""
 
@@ -41,6 +48,9 @@ class MimirDistributorFullConfig(BaseConfig):
     )
 
     distributor: MimirDistributorSettings
+    
+    # Ingester ring config - REQUIRED for distributor to find ingesters
+    ingester: MimirIngesterRefConfig
 
     multitenancy_enabled: bool = Field(default=True)
 
@@ -68,6 +78,16 @@ class MimirDistributorFullConfig(BaseConfig):
                         store="consul",
                         consul=MimirConsulConfig(host=consul_host),
                     ),
+                ),
+            ),
+            # Ingester ring config - distributor uses this to find ingesters
+            ingester=MimirIngesterRefConfig(
+                ring=MimirIngesterRingConfig(
+                    kvstore=MimirKVStoreConfig(
+                        store="consul",
+                        consul=MimirConsulConfig(host=consul_host),
+                    ),
+                    replication_factor=1,
                 ),
             ),
             common=MimirCommonConfig(

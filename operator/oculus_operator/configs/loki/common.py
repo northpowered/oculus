@@ -25,13 +25,14 @@ class LokiKVStoreConfig(BaseConfig):
     """KV store configuration for Loki rings."""
 
     store: str = Field(default="consul")
+    prefix: str = Field(default="loki/")
     consul: Optional[LokiConsulConfig] = Field(default=None)
 
 
 class LokiRingConfig(BaseConfig):
     """Ring configuration for Loki."""
 
-    instance_addr: str = Field(default="127.0.0.1")
+    # instance_addr is omitted to let Loki auto-detect the pod IP
     kvstore: LokiKVStoreConfig
 
 

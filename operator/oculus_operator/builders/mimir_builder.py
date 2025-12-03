@@ -39,7 +39,9 @@ from oculus_operator.k8s_models.base import (
     ConfigMapVolumeSource,
     EmptyDirVolumeSource,
     SecurityContext,
+    PodSecurityContext,
 )
+from oculus_operator.constants.ports import MIMIR_PORTS
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +170,7 @@ class MimirBuilder(BaseComponentBuilder):
             ports=[
                 {"name": "http", "port": 8080, "targetPort": 8080},
                 {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
             ]
         )
 
@@ -191,16 +194,27 @@ class MimirBuilder(BaseComponentBuilder):
             microservice, spec, replicas=self.get_replicas(spec)
         )
 
-        # Service
+        # Service (regular ClusterIP for load balancing)
         service = self._build_service(
             namespace, f"{self.component_name}-{microservice}", labels, selector,
             ports=[
                 {"name": "http", "port": 8080, "targetPort": 8080},
                 {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
+            ]
+        )
+        
+        # Headless Service (for StatefulSet pod-to-pod memberlist communication)
+        headless_service = self._build_headless_service(
+            namespace, f"{self.component_name}-{microservice}", labels, selector,
+            ports=[
+                {"name": "http", "port": 8080, "targetPort": 8080},
+                {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
             ]
         )
 
-        return [configmap, statefulset, service]
+        return [configmap, statefulset, service, headless_service]
 
     def _build_querier(self, namespace: str, spec: OculusSpec) -> List[Any]:
         """Build querier microservice resources."""
@@ -226,6 +240,7 @@ class MimirBuilder(BaseComponentBuilder):
             ports=[
                 {"name": "http", "port": 8080, "targetPort": 8080},
                 {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
             ]
         )
 
@@ -255,6 +270,7 @@ class MimirBuilder(BaseComponentBuilder):
             ports=[
                 {"name": "http", "port": 8080, "targetPort": 8080},
                 {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
             ]
         )
 
@@ -302,6 +318,7 @@ class MimirBuilder(BaseComponentBuilder):
             ports=[
                 {"name": "http", "port": 8080, "targetPort": 8080},
                 {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
             ],
         )
 
@@ -325,16 +342,27 @@ class MimirBuilder(BaseComponentBuilder):
             microservice, spec, replicas=self.get_replicas(spec)
         )
 
-        # Service
+        # Service (regular ClusterIP for load balancing)
         service = self._build_service(
             namespace, f"{self.component_name}-{microservice}", labels, selector,
             ports=[
                 {"name": "http", "port": 8080, "targetPort": 8080},
                 {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
+            ]
+        )
+        
+        # Headless Service (for StatefulSet pod-to-pod memberlist communication)
+        headless_service = self._build_headless_service(
+            namespace, f"{self.component_name}-{microservice}", labels, selector,
+            ports=[
+                {"name": "http", "port": 8080, "targetPort": 8080},
+                {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
             ]
         )
 
-        return [configmap, statefulset, service]
+        return [configmap, statefulset, service, headless_service]
 
     def _build_compactor(self, namespace: str, spec: OculusSpec) -> List[Any]:
         """Build compactor microservice resources."""
@@ -354,16 +382,27 @@ class MimirBuilder(BaseComponentBuilder):
             microservice, spec, replicas=self.get_replicas(spec)
         )
 
-        # Service
+        # Service (regular ClusterIP for load balancing)
         service = self._build_service(
             namespace, f"{self.component_name}-{microservice}", labels, selector,
             ports=[
                 {"name": "http", "port": 8080, "targetPort": 8080},
                 {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
+            ]
+        )
+        
+        # Headless Service (for StatefulSet pod-to-pod memberlist communication)
+        headless_service = self._build_headless_service(
+            namespace, f"{self.component_name}-{microservice}", labels, selector,
+            ports=[
+                {"name": "http", "port": 8080, "targetPort": 8080},
+                {"name": "grpc", "port": 9095, "targetPort": 9095},
+                {"name": "memberlist", "port": 7946, "targetPort": 7946},
             ]
         )
 
-        return [configmap, statefulset, service]
+        return [configmap, statefulset, service, headless_service]
 
     def _build_configmap(
         self, namespace: str, name: str, labels: Dict[str, str], config_yaml: str
@@ -407,8 +446,8 @@ class MimirBuilder(BaseComponentBuilder):
         
         pod_template = PodTemplateSpec(
             containers=[container],
-            service_account=self.component_name,
-            security_context=SecurityContext(
+            service_account_name=self.component_name,
+            security_context=PodSecurityContext(
                 fs_group=10001,
                 run_as_user=10001,
             ),
@@ -471,8 +510,8 @@ class MimirBuilder(BaseComponentBuilder):
         
         pod_template = PodTemplateSpec(
             containers=[container],
-            service_account=self.component_name,
-            security_context=SecurityContext(
+            service_account_name=self.component_name,
+            security_context=PodSecurityContext(
                 fs_group=10001,
                 run_as_user=10001,
             ),
@@ -506,6 +545,30 @@ class MimirBuilder(BaseComponentBuilder):
             selector=selector,
             ports=service_ports,
             type="ClusterIP",
+        )
+        return self.service_gen.generate(service_spec)
+    
+    def _build_headless_service(
+        self, namespace: str, name: str, labels: Dict[str, str], selector: Dict[str, str],
+        ports: List[Dict[str, int]]
+    ) -> Any:
+        """Build a headless Service for StatefulSet pod-to-pod communication.
+        
+        Headless services (clusterIP: None) are required for StatefulSet pods to
+        discover each other via DNS for memberlist gossip protocol.
+        """
+        service_ports = [
+            ServicePort(name=p["name"], port=p["port"], target_port=p["targetPort"])
+            for p in ports
+        ]
+        service_spec = ServiceSpec(
+            name=f"{name}-headless",
+            namespace=namespace,
+            labels=labels,
+            selector=selector,
+            ports=service_ports,
+            type="ClusterIP",
+            cluster_ip="None",  # Makes it headless
         )
         return self.service_gen.generate(service_spec)
 
@@ -557,8 +620,9 @@ class MimirBuilder(BaseComponentBuilder):
             ],
             env=env_vars,
             ports=[
-                PortSpec(name="http", container_port=8080),
-                PortSpec(name="grpc", container_port=9095),
+                PortSpec(name="http", container_port=MIMIR_PORTS.http),
+                PortSpec(name="grpc", container_port=MIMIR_PORTS.grpc),
+                PortSpec(name="memberlist", container_port=MIMIR_PORTS.memberlist),
             ],
             volume_mounts=volume_mounts,
             resources=resources,

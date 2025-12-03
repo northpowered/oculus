@@ -1,0 +1,239 @@
+# Advanced Self-Monitoring Example
+#
+# This example shows a fully customized OculusPlatform configuration
+# with detailed self-monitoring settings for production use.
+#
+# Features demonstrated:
+# - Custom tenant ID for isolating self-monitoring data
+# - Multiple replicas for high availability
+# - Custom scrape interval for higher resolution
+# - Explicit resource limits
+# - Debug logging for troubleshooting
+
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-production
+  labels:
+    environment: production
+spec:
+  namespace: oculus-prod
+  
+  # Multi-tenancy configuration
+  multitenancy:
+    enabled: true
+    tenantHeader: X-Scope-OrgID
+    defaultTenant: production  # Tenant for user data
+    authEnabled: true
+
+  # Storage configuration
+  storage:
+    backend: s3
+    s3:
+      endpoint: s3.amazonaws.com
+      region: us-west-2
+      accessKeyId: ${AWS_ACCESS_KEY_ID}
+      secretAccessKey: ${AWS_SECRET_ACCESS_KEY}
+      forcePathStyle: false
+      components:
+        mimir:
+          bucket: oculus-prod-mimir
+        loki:
+          bucket: oculus-prod-loki
+        tempo:
+          bucket: oculus-prod-tempo
+
+  # Production Mimir configuration
+  mimir:
+    enabled: true
+    replicas: 3
+    version: "2.15.0"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2"
+        memory: "4Gi"
+    hpa:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 10
+      targetCpuUtilization: 70
+
+  # Production Loki configuration
+  loki:
+    enabled: true
+    replicas: 3
+    version: "2.9.0"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2"
+        memory: "4Gi"
+
+  # Production Tempo configuration
+  tempo:
+    enabled: true
+    replicas: 3
+    version: "2.3.0"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2"
+        memory: "4Gi"
+
+  # Production Grafana with PostgreSQL
+  grafana:
+    enabled: true
+    replicas: 2
+    version: "10.2.0"
+    database:
+      type: postgres
+      host: postgres.database.svc.cluster.local
+      port: 5432
+      name: grafana
+      secretName: grafana-db-credentials
+      secretUserKey: username
+      secretPasswordKey: password
+      sslMode: require
+    ingress:
+      enabled: true
+      host: grafana.oculus.example.com
+      className: nginx
+      tls:
+        enabled: true
+        secretName: grafana-tls
+    resources:
+      requests:
+        cpu: "250m"
+        memory: "512Mi"
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+
+  # Production Gateway with mTLS
+  gateway:
+    enabled: true
+    replicas: 3
+    version: "3.0"
+    ingress:
+      enabled: true
+      host: gateway.oculus.example.com
+      className: nginx
+      tls:
+        enabled: true
+        secretName: gateway-tls
+    mtls:
+      enabled: true
+      caSecretName: agent-ca-cert
+      serverCertSecretName: gateway-server-cert
+      clientAuth: RequireAndVerifyClientCert
+    routing:
+      enableCompression: true
+      enableAccessLog: true
+      enableMetrics: true
+      rateLimit:
+        enabled: true
+        average: 1000
+        burst: 500
+        period: "1s"
+    service:
+      type: LoadBalancer
+      externalTrafficPolicy: Local
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "512Mi"
+      limits:
+        cpu: "2"
+        memory: "1Gi"
+    hpa:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 10
+      targetCpuUtilization: 60
+      targetMemoryUtilization: 70
+
+  # Consul for service discovery
+  consul:
+    enabled: true
+    replicas: 3
+    version: "1.18.0"
+
+  # Advanced Self-Monitoring Configuration
+  #
+  # Note: Self-monitoring uses a DIFFERENT tenant than user data
+  # This allows you to:
+  # - Query infrastructure metrics separately
+  # - Set different retention policies
+  # - Apply different access controls
+  selfMonitoring:
+    enabled: true
+    
+    # Version should match or be compatible with your Oculus version
+    version: "1.4.0"
+    
+    # 2 replicas for high availability
+    # Both collect metrics (leader election handles dedup for logs)
+    replicas: 2
+    
+    # Use a separate tenant for infrastructure metrics
+    # This isolates self-monitoring data from user data
+    tenant: "infrastructure"
+    
+    # Set to debug when troubleshooting collection issues
+    logLevel: "info"
+    
+    # 15s scrape interval for higher resolution monitoring
+    # Trade-off: More data, higher resource usage
+    scrapeInterval: "15s"
+    
+    # Enable both metrics and logs collection
+    metrics:
+      enabled: true
+    logs:
+      enabled: true
+    
+    # Production-grade resources
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+
+---
+# Tenant for self-monitoring (optional, for documentation)
+# This tenant receives all infrastructure metrics and logs
+apiVersion: oculus.io/v1
+kind: Tenant
+metadata:
+  name: infrastructure
+  namespace: oculus-prod
+spec:
+  tenantId: infrastructure
+  description: "Tenant for Oculus cluster self-monitoring data"
+  labels:
+    purpose: infrastructure-monitoring
+    retention: "30d"
+
+---
+# Tenant for production user data (optional, for documentation)
+apiVersion: oculus.io/v1
+kind: Tenant
+metadata:
+  name: production
+  namespace: oculus-prod
+spec:
+  tenantId: production
+  description: "Production tenant for user applications"
+  labels:
+    environment: production
+    retention: "90d"
+

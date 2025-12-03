@@ -41,7 +41,9 @@ from oculus_operator.k8s_models.base import (
     ConfigMapVolumeSource,
     EmptyDirVolumeSource,
     SecurityContext,
+    PodSecurityContext,
 )
+from oculus_operator.constants.ports import GRAFANA_PORTS
 from oculus_operator.k8s_models.ingress import (
     IngressSpec,
     IngressRule,
@@ -206,7 +208,7 @@ serve_from_sub_path = true
             name=self.component_name,
             image=self.get_image(spec),
             env=[],
-            ports=[PortSpec(name="http", container_port=3000)],
+            ports=[PortSpec(name="http", container_port=GRAFANA_PORTS.http)],
             volume_mounts=[
                 VolumeMountSpec(name="config", mount_path="/etc/grafana"),
                 VolumeMountSpec(
@@ -221,8 +223,8 @@ serve_from_sub_path = true
 
         pod_template = PodTemplateSpec(
             containers=[container],
-            service_account=self.component_name,
-            security_context=SecurityContext(fs_group=472, run_as_user=472),
+            service_account_name=self.component_name,
+            security_context=PodSecurityContext(fs_group=472, run_as_user=472),
             volumes=[
                 VolumeSpec(
                     name="config",
@@ -262,7 +264,7 @@ serve_from_sub_path = true
             namespace=namespace,
             labels=labels,
             selector=selector,
-            ports=[ServicePort(name="http", port=3000, target_port=3000)],
+            ports=[ServicePort(name="http", port=GRAFANA_PORTS.http, target_port=GRAFANA_PORTS.http)],
             type="ClusterIP",
         )
 
@@ -358,7 +360,7 @@ serve_from_sub_path = true
                             path_type=path_type,
                             backend=IngressServiceBackend(
                                 name=self.component_name,
-                                port_number=3000,
+                                port_number=GRAFANA_PORTS.http,
                             ),
                         ),
                     ],

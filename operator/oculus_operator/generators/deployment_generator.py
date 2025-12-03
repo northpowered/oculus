@@ -15,6 +15,7 @@ from oculus_operator.k8s_models.base import (
     ProbeSpec,
     VolumeSpec,
     SecurityContext,
+    PodSecurityContext,
     ResourceConfig,
 )
 
@@ -105,7 +106,7 @@ class DeploymentGenerator(BaseGenerator):
             init_containers=init_containers,
             volumes=volumes,
             security_context=security_context,
-            service_account_name=template.service_account,
+            service_account_name=template.service_account_name,
         )
 
         return client.V1PodTemplateSpec(metadata=pod_metadata, spec=pod_spec)
@@ -134,7 +135,7 @@ class DeploymentGenerator(BaseGenerator):
         if container.resources:
             resources = self._create_resource_requirements(container.resources)
 
-        # Create probes
+        # Create probes - support both legacy (probes) and new direct fields
         liveness_probe = None
         readiness_probe = None
         startup_probe = None
@@ -145,6 +146,20 @@ class DeploymentGenerator(BaseGenerator):
                 readiness_probe = self._create_probe(container.probes.readiness)
             if container.probes.startup:
                 startup_probe = self._create_probe(container.probes.startup)
+        # New direct probe fields take precedence
+        if container.liveness_probe:
+            liveness_probe = self._create_probe(container.liveness_probe)
+        if container.readiness_probe:
+            readiness_probe = self._create_probe(container.readiness_probe)
+        if container.startup_probe:
+            startup_probe = self._create_probe(container.startup_probe)
+
+        # Create container security context
+        container_security_context = None
+        if container.security_context:
+            container_security_context = self._create_container_security_context(
+                container.security_context
+            )
 
         return client.V1Container(
             name=container.name,
@@ -159,6 +174,7 @@ class DeploymentGenerator(BaseGenerator):
             readiness_probe=readiness_probe,
             startup_probe=startup_probe,
             image_pull_policy=container.image_pull_policy,
+            security_context=container_security_context,
         )
 
     def _create_env_var(self, env_var: EnvVarSpec) -> client.V1EnvVar:
@@ -179,6 +195,13 @@ class DeploymentGenerator(BaseGenerator):
                         name=env_var.value_from.config_map_key_ref.name,
                         key=env_var.value_from.config_map_key_ref.key,
                         optional=env_var.value_from.config_map_key_ref.optional,
+                    )
+                )
+            elif env_var.value_from.field_ref:
+                value_from = client.V1EnvVarSource(
+                    field_ref=client.V1ObjectFieldSelector(
+                        field_path=env_var.value_from.field_ref.field_path,
+                        api_version=env_var.value_from.field_ref.api_version,
                     )
                 )
 
@@ -286,14 +309,34 @@ class DeploymentGenerator(BaseGenerator):
         )
 
     def _create_security_context(
-        self, security_context: SecurityContext
+        self, security_context: PodSecurityContext
     ) -> client.V1PodSecurityContext:
-        """Create V1PodSecurityContext from SecurityContext."""
+        """Create V1PodSecurityContext from PodSecurityContext."""
         return client.V1PodSecurityContext(
             fs_group=security_context.fs_group,
             run_as_user=security_context.run_as_user,
             run_as_group=security_context.run_as_group,
             run_as_non_root=security_context.run_as_non_root,
             supplemental_groups=security_context.supplemental_groups,
+        )
+
+    def _create_container_security_context(
+        self, security_context: SecurityContext
+    ) -> client.V1SecurityContext:
+        """Create V1SecurityContext (container-level) from SecurityContext."""
+        capabilities = None
+        if security_context.capabilities:
+            add = security_context.capabilities.get("add")
+            drop = security_context.capabilities.get("drop")
+            capabilities = client.V1Capabilities(add=add, drop=drop)
+
+        return client.V1SecurityContext(
+            run_as_user=security_context.run_as_user,
+            run_as_group=security_context.run_as_group,
+            run_as_non_root=security_context.run_as_non_root,
+            allow_privilege_escalation=security_context.allow_privilege_escalation,
+            read_only_root_filesystem=security_context.read_only_root_filesystem,
+            privileged=security_context.privileged,
+            capabilities=capabilities,
         )
 

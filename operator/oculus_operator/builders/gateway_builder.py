@@ -44,10 +44,12 @@ from oculus_operator.k8s_models.base import (
     ConfigMapVolumeSource,
     SecretVolumeSource,
     SecurityContext,
+    PodSecurityContext,
     ProbeSpec,
     ProbeConfig,
     HTTPGetAction,
 )
+from oculus_operator.constants.ports import GATEWAY_PORTS
 from oculus_operator.k8s_models.ingress import (
     IngressSpec,
     IngressRule,
@@ -217,8 +219,8 @@ class GatewayBuilder(BaseComponentBuilder):
 
         pod_template = PodTemplateSpec(
             containers=[container],
-            service_account=f"oculus-{self.component_name}",
-            security_context=SecurityContext(run_as_non_root=True, run_as_user=65532),
+            service_account_name=f"oculus-{self.component_name}",
+            security_context=PodSecurityContext(run_as_non_root=True, run_as_user=65532),
             volumes=volumes,
             labels=labels,
         )
@@ -254,8 +256,8 @@ class GatewayBuilder(BaseComponentBuilder):
             labels=labels,
             selector=selector,
             ports=[
-                ServicePort(name="http", port=80, target_port=8080),
-                ServicePort(name="https", port=443, target_port=8443),
+                ServicePort(name="http", port=80, target_port=GATEWAY_PORTS.web),
+                ServicePort(name="https", port=443, target_port=GATEWAY_PORTS.websecure),
             ],
             type=service_type,
             annotations=annotations,
@@ -275,7 +277,7 @@ class GatewayBuilder(BaseComponentBuilder):
             labels=labels,
             selector=selector,
             ports=[
-                ServicePort(name="metrics", port=9090, target_port=9090),
+                ServicePort(name="metrics", port=GATEWAY_PORTS.metrics, target_port=GATEWAY_PORTS.metrics),
             ],
             type="ClusterIP",
         )
@@ -330,12 +332,12 @@ class GatewayBuilder(BaseComponentBuilder):
         # Create probes
         probes = ProbeConfig(
             readiness=ProbeSpec(
-                http_get=HTTPGetAction(path="/ping", port=8080),
+                http_get=HTTPGetAction(path="/ping", port=GATEWAY_PORTS.web),
                 initial_delay_seconds=5,
                 period_seconds=10,
             ),
             liveness=ProbeSpec(
-                http_get=HTTPGetAction(path="/ping", port=8080),
+                http_get=HTTPGetAction(path="/ping", port=GATEWAY_PORTS.web),
                 initial_delay_seconds=10,
                 period_seconds=10,
             ),
@@ -346,9 +348,9 @@ class GatewayBuilder(BaseComponentBuilder):
             image=self.get_image(spec),
             args=["--configFile=/etc/traefik/traefik.yaml"],
             ports=[
-                PortSpec(name="web", container_port=8080),
-                PortSpec(name="websecure", container_port=8443),
-                PortSpec(name="metrics", container_port=9090),
+                PortSpec(name="web", container_port=GATEWAY_PORTS.web),
+                PortSpec(name="websecure", container_port=GATEWAY_PORTS.websecure),
+                PortSpec(name="metrics", container_port=GATEWAY_PORTS.metrics),
             ],
             volume_mounts=volume_mounts,
             resources=resources,

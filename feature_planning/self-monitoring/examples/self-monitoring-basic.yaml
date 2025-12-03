@@ -1,0 +1,72 @@
+# Basic Self-Monitoring Example
+#
+# This example shows a minimal OculusPlatform configuration with
+# self-monitoring enabled using all default settings.
+#
+# The self-monitoring agent will:
+# - Collect metrics from all Oculus components in the namespace
+# - Collect logs from all Oculus component pods
+# - Send data through the gateway to Mimir and Loki
+# - Use "default" as the tenant ID
+
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-basic
+spec:
+  namespace: oculus
+  
+  # Storage configuration (required)
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus.svc.cluster.local:9000
+      region: us-east-1
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      forcePathStyle: true
+      components:
+        mimir:
+          bucket: mimir-data
+        loki:
+          bucket: loki-data
+        tempo:
+          bucket: tempo-data
+
+  # Core components
+  mimir:
+    enabled: true
+    replicas: 1
+    
+  loki:
+    enabled: true
+    replicas: 1
+    
+  tempo:
+    enabled: true
+    replicas: 1
+    
+  grafana:
+    enabled: true
+    replicas: 1
+
+  # Gateway must be enabled for self-monitoring
+  gateway:
+    enabled: true
+    replicas: 1
+
+  # MinIO for local storage
+  minio:
+    enabled: true
+    replicas: 1
+    autoCreateBuckets: true
+
+  # Self-monitoring with defaults
+  # This will:
+  # - Deploy 1 Alloy agent replica
+  # - Use tenant "default"
+  # - Scrape metrics every 30s
+  # - Collect both metrics and logs
+  selfMonitoring:
+    enabled: true
+

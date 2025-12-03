@@ -3,7 +3,8 @@ Pydantic models for Oculus operator resource validation.
 """
 
 from typing import Optional, Dict, Any, List, Literal
-from pydantic import BaseModel, Field, field_validator, ConfigDict
+from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
+import re
 
 
 class ComponentS3Config(BaseModel):
@@ -363,6 +364,11 @@ class GatewayRoutingConfig(BaseModel):
     enable_metrics: bool = Field(
         default=True, alias="enableMetrics", description="Enable metrics"
     )
+    enable_dashboard: bool = Field(
+        default=True,
+        alias="enableDashboard",
+        description="Enable Traefik dashboard on metrics entrypoint",
+    )
     rate_limit: Optional[GatewayRateLimitConfig] = Field(
         None, alias="rateLimit", description="Rate limiting config"
     )
@@ -427,6 +433,31 @@ class GatewayConfig(ComponentConfig):
     )
 
 
+class GrafanaDatabaseConfig(BaseModel):
+    """Grafana database configuration."""
+    
+    model_config = ConfigDict(populate_by_name=True)
+    
+    type: str = Field(default="sqlite3", description="Database type (sqlite3, mysql, postgres)")
+    host: Optional[str] = Field(None, description="Database host")
+    port: Optional[int] = Field(None, description="Database port")
+    name: Optional[str] = Field(None, description="Database name")
+    user: Optional[str] = Field(None, description="Database user")
+    password: Optional[str] = Field(None, description="Database password")
+    ssl_mode: Optional[str] = Field(
+        None, alias="sslMode", description="SSL mode for postgres (disable, require, verify-ca, verify-full)"
+    )
+    secret_name: Optional[str] = Field(
+        None, alias="secretName", description="Name of the Kubernetes Secret containing credentials"
+    )
+    secret_user_key: Optional[str] = Field(
+        None, alias="secretUserKey", description="Key in Secret for username"
+    )
+    secret_password_key: Optional[str] = Field(
+        None, alias="secretPasswordKey", description="Key in Secret for password"
+    )
+
+
 class GrafanaConfig(ComponentConfig):
     """Grafana component configuration."""
 
@@ -435,6 +466,7 @@ class GrafanaConfig(ComponentConfig):
     # Override default replicas to match CRD
     replicas: int = Field(default=2, ge=1, le=10, description="Number of Grafana replicas")
     
+    database: Optional[GrafanaDatabaseConfig] = Field(None, description="Database configuration")
     ingress: Optional[IngressConfig] = Field(None, description="Ingress configuration")
 
 
@@ -453,6 +485,111 @@ class MultitenancyConfig(BaseModel):
     auth_enabled: bool = Field(
         default=True, alias="authEnabled", description="Enable authentication"
     )
+
+
+class SelfMonitoringMetricsConfig(BaseModel):
+    """Metrics collection configuration for self-monitoring."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    enabled: bool = Field(
+        default=True,
+        description="Enable Prometheus metrics collection from Oculus components"
+    )
+
+
+class SelfMonitoringLogsConfig(BaseModel):
+    """Logs collection configuration for self-monitoring."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    enabled: bool = Field(
+        default=True,
+        description="Enable log collection from Oculus component pods"
+    )
+
+
+class SelfMonitoringConfig(BaseModel):
+    """Self-monitoring configuration using Grafana Alloy.
+    
+    When enabled, deploys a Grafana Alloy agent that collects metrics
+    and logs from all Oculus components in the namespace and sends
+    them through the gateway to Mimir and Loki.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    enabled: bool = Field(
+        default=True,
+        description="Enable self-monitoring agent"
+    )
+    version: str = Field(
+        default="1.4.0",
+        description="Grafana Alloy image version/tag"
+    )
+    replicas: int = Field(
+        default=1,
+        ge=1,
+        le=3,
+        description="Number of self-monitoring agent replicas"
+    )
+    tenant: str = Field(
+        default="default",
+        description="Tenant ID used in X-Scope-OrgID header for multi-tenancy"
+    )
+    log_level: str = Field(
+        default="info",
+        alias="logLevel",
+        description="Logging level for the Alloy agent"
+    )
+    scrape_interval: str = Field(
+        default="30s",
+        alias="scrapeInterval",
+        description="Prometheus scrape interval for metrics collection"
+    )
+    metrics: Optional[SelfMonitoringMetricsConfig] = Field(
+        default_factory=SelfMonitoringMetricsConfig,
+        description="Metrics collection configuration"
+    )
+    logs: Optional[SelfMonitoringLogsConfig] = Field(
+        default_factory=SelfMonitoringLogsConfig,
+        description="Logs collection configuration"
+    )
+    resources: Optional[ResourceConfig] = Field(
+        None,
+        description="Resource configuration for self-monitoring agent pods"
+    )
+
+    @field_validator("log_level")
+    @classmethod
+    def validate_log_level(cls, v: str) -> str:
+        """Validate log level is one of the allowed values."""
+        valid_levels = ["debug", "info", "warn", "error"]
+        if v not in valid_levels:
+            raise ValueError(f"log_level must be one of {valid_levels}")
+        return v
+
+    @field_validator("tenant")
+    @classmethod
+    def validate_tenant(cls, v: str) -> str:
+        """Validate tenant ID format."""
+        if not v or len(v) > 63:
+            raise ValueError("tenant must be between 1 and 63 characters")
+        # Allow alphanumeric and hyphens (not at start/end)
+        if not all(c.isalnum() or c == '-' for c in v):
+            raise ValueError("tenant can only contain alphanumeric characters and hyphens")
+        if v.startswith('-') or v.endswith('-'):
+            raise ValueError("tenant cannot start or end with a hyphen")
+        return v
+
+    @field_validator("scrape_interval")
+    @classmethod
+    def validate_scrape_interval(cls, v: str) -> str:
+        """Validate scrape interval format."""
+        pattern = r'^[0-9]+(ms|s|m|h)$'
+        if not re.match(pattern, v):
+            raise ValueError("scrape_interval must be a number followed by ms, s, m, or h (e.g., '30s', '1m')")
+        return v
 
 
 class OculusSpec(BaseModel):
@@ -506,6 +643,13 @@ class OculusSpec(BaseModel):
         default_factory=lambda: ComponentConfig(replicas=3, version="1.18.0", enabled=True),
         description="Consul configuration (optional)",
     )
+    
+    # Optional: Self-monitoring configuration for observability of Oculus components
+    self_monitoring: Optional[SelfMonitoringConfig] = Field(
+        default_factory=lambda: SelfMonitoringConfig(enabled=True),
+        alias="selfMonitoring",
+        description="Self-monitoring configuration using Grafana Alloy"
+    )
 
     @field_validator("namespace")
     @classmethod
@@ -514,6 +658,13 @@ class OculusSpec(BaseModel):
         if not v or len(v) > 63:
             raise ValueError("Namespace must be between 1 and 63 characters")
         return v
+    
+    @model_validator(mode='after')
+    def set_self_monitoring_defaults(self) -> 'OculusSpec':
+        """Set default self_monitoring if not provided."""
+        if self.self_monitoring is None:
+            self.self_monitoring = SelfMonitoringConfig(enabled=True)
+        return self
 
     def to_crd_dict(self) -> Dict[str, Any]:
         """Serialize to Kubernetes CRD format (camelCase)."""

@@ -40,6 +40,7 @@ class GrafanaJsonDataConfig(BaseConfig):
 
     httpMethod: Optional[Literal["GET", "POST"]] = Field(default=None)
     maxLines: Optional[int] = Field(default=None)
+    prometheusType: Optional[str] = Field(default=None, description="Prometheus implementation type (e.g., 'mimir', 'prometheus', 'thanos')")
     exemplarTraceIdDestinations: Optional[list[GrafanaExemplarDestination]] = Field(
         default=None
     )
@@ -88,17 +89,70 @@ class GrafanaDatasourcesConfig(BaseConfig):
         namespace: str,
         multitenancy_enabled: bool = True,
         default_tenant: str = "default",
+        use_gateway: bool = True,
+        gateway_port: int = 80,
+        use_unified_routes: bool = False,
     ) -> "GrafanaDatasourcesConfig":
-        """Create datasources config for a namespace."""
+        """Create datasources config for a namespace.
+        
+        Args:
+            namespace: Kubernetes namespace
+            multitenancy_enabled: Enable multi-tenancy headers
+            default_tenant: Default tenant ID
+            use_gateway: Use gateway for datasources (recommended)
+            gateway_port: Gateway service port (default: 80)
+            use_unified_routes: Use unified API routes (/api/v1/metrics/*, etc.)
+                NOTE: Currently limited by Grafana's hardcoded paths.
+                Set to True for future compatibility or custom proxy setups.
+        
+        Returns:
+            GrafanaDatasourcesConfig with all datasources configured
+        """
+        # Determine base URLs based on whether to use gateway
+        if use_gateway:
+            # Use gateway with native or unified API paths
+            gateway_base = f"http://oculus-gateway.{namespace}.svc.cluster.local:{gateway_port}"
+            
+            if use_unified_routes:
+                # Unified API paths: /api/v1/metrics/*, /api/v1/logs/*, /api/v1/traces/*
+                # NOTE: Grafana datasources hardcode their paths:
+                # - Prometheus appends: /api/v1/query, /api/v1/query_range, etc.
+                # - Loki appends: /loki/api/v1/query, /loki/api/v1/labels, etc.
+                # - Tempo appends: /api/search, /api/traces/*, etc.
+                #
+                # For unified routes to work, we'd need:
+                # - Prometheus URL: http://gateway/??? so that http://gateway/???/api/v1/query = http://gateway/api/v1/metrics/query
+                # This is impossible without Grafana supporting custom path prefixes.
+                #
+                # Future solution: When Grafana adds jsonData.pathPrefix support
+                # For now: Use native routes (use_unified_routes=False)
+                mimir_url = f"{gateway_base}/api/v1/metrics"  # Will result in /api/v1/metrics/api/v1/query ❌
+                loki_url = f"{gateway_base}/api/v1/logs"      # Will result in /api/v1/logs/loki/api/v1/query ❌  
+                tempo_url = f"{gateway_base}/api/v1/traces"   # Will result in /api/v1/traces/api/search ❌
+            else:
+                # Native API paths (works with current Grafana)
+                # Grafana appends standard paths which match native routes (priority 1)
+                mimir_url = gateway_base  # Grafana appends /api/v1/* → gateway routes to Mimir
+                loki_url = gateway_base   # Grafana appends /loki/api/v1/* → gateway routes to Loki
+                tempo_url = gateway_base  # Grafana appends /api/* → gateway routes to Tempo
+        else:
+            # Direct connection to services
+            mimir_url = f"http://mimir-query-frontend.{namespace}.svc.cluster.local:8080"
+            loki_url = f"http://loki-query-frontend.{namespace}.svc.cluster.local:3100"
+            tempo_url = f"http://tempo-querier.{namespace}.svc.cluster.local:3200"
+        
         # Mimir (Prometheus-compatible)
+        # Always set tenant header to "default" for Mimir
         mimir_ds = GrafanaDatasourceConfig(
             name="Mimir",
             type="prometheus",
             access="proxy",
-            url=f"http://mimir-query-frontend.{namespace}.svc.cluster.local:8080",
+            url=mimir_url,
             isDefault=True,
             jsonData=GrafanaJsonDataConfig(
                 httpMethod="POST",
+                prometheusType="mimir",
+                httpHeaderName1="X-Scope-OrgID",
                 exemplarTraceIdDestinations=[
                     GrafanaExemplarDestination(
                         name="traceID",
@@ -107,6 +161,7 @@ class GrafanaDatasourcesConfig(BaseConfig):
                     )
                 ],
             ),
+            secureJsonData=GrafanaSecureJsonDataConfig(httpHeaderValue1="default"),
         )
 
         # Loki
@@ -114,7 +169,7 @@ class GrafanaDatasourcesConfig(BaseConfig):
             name="Loki",
             type="loki",
             access="proxy",
-            url=f"http://loki-query-frontend.{namespace}.svc.cluster.local:3100",
+            url=loki_url,
             jsonData=GrafanaJsonDataConfig(maxLines=1000),
         )
 
@@ -123,7 +178,7 @@ class GrafanaDatasourcesConfig(BaseConfig):
             name="Tempo",
             type="tempo",
             access="proxy",
-            url=f"http://tempo-querier.{namespace}.svc.cluster.local:3200",
+            url=tempo_url,
             uid="tempo",
             jsonData=GrafanaJsonDataConfig(
                 httpMethod="GET",
@@ -152,9 +207,10 @@ class GrafanaDatasourcesConfig(BaseConfig):
             ),
         )
 
-        # Add tenant header if multitenancy enabled
+        # Add tenant header to Loki and Tempo if multitenancy enabled
+        # (Mimir already has tenant header set above)
         if multitenancy_enabled:
-            for ds in [mimir_ds, loki_ds, tempo_ds]:
+            for ds in [loki_ds, tempo_ds]:
                 if ds.jsonData is None:
                     ds.jsonData = GrafanaJsonDataConfig()
                 ds.jsonData.httpHeaderName1 = "X-Scope-OrgID"

@@ -58,7 +58,8 @@ class MimirQueryFrontendFullConfig(BaseConfig):
             namespace=namespace,
             multitenancy_enabled=multitenancy_enabled,
             frontend=MimirFrontendSettings(
-                address=f"mimir-query-frontend.{namespace}.svc.cluster.local:9095",
+                # In Mimir 3.0 with query-scheduler, address should not include port
+                # or be omitted entirely for auto-detection
                 query_stats_enabled=True,
                 scheduler_address=(
                     f"mimir-query-scheduler.{namespace}."
