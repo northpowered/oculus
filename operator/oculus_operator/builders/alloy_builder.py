@@ -68,6 +68,9 @@ class AlloyBuilder(BaseComponentBuilder):
 
     COMPONENT_NAME = "self-monitoring"
     
+    # Role for Alloy - self-monitoring agent
+    ROLE = "agent"
+    
     # Default image
     IMAGE = "grafana/alloy"
     DEFAULT_VERSION = "1.4.0"
@@ -90,12 +93,13 @@ class AlloyBuilder(BaseComponentBuilder):
         self.role_gen = RoleGenerator()
         self.rb_gen = RoleBindingGenerator()
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """Build all Alloy resources.
         
         Args:
             namespace: Kubernetes namespace
             spec: OculusPlatform specification
+            cluster_name: Optional cluster name from OculusPlatform CRD metadata.name
             
         Returns:
             List of Kubernetes client API objects
@@ -112,8 +116,12 @@ class AlloyBuilder(BaseComponentBuilder):
             )
             return []
 
-        # Initialize renderer with spec
-        self.renderer = AlloyRenderer(namespace, spec)
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
+
+        # Initialize renderer with spec and cluster_name
+        self.renderer = AlloyRenderer(namespace, spec, cluster_name=cluster_name)
 
         resources = []
 
@@ -181,18 +189,26 @@ class AlloyBuilder(BaseComponentBuilder):
     def _get_labels(self) -> Dict[str, str]:
         """Get standard labels for all resources.
         
+        Includes both Kubernetes standard labels and Oculus-specific labels
+        for auto-discovery by the self-monitoring agent.
+        
         Returns:
             Label dictionary
         """
-        return {
+        labels = {
             "app.kubernetes.io/name": "self-monitoring",
             "app.kubernetes.io/component": "alloy",
             "app.kubernetes.io/part-of": "oculus",
             "app.kubernetes.io/managed-by": "oculus-operator",
         }
+        # Add Oculus-specific labels for auto-discovery
+        labels.update(self.get_oculus_labels())
+        return labels
 
     def _get_selector_labels(self) -> Dict[str, str]:
         """Get selector labels for deployment and service.
+        
+        Uses minimal labels to ensure stable selection across updates.
         
         Returns:
             Selector label dictionary
@@ -229,21 +245,41 @@ class AlloyBuilder(BaseComponentBuilder):
             namespace=namespace,
             labels=labels,
             rules=[
+                # Core resources: pods and pod logs
                 PolicyRule(
                     api_groups=[""],
                     resources=["pods", "pods/log"],
                     verbs=["get", "list", "watch"],
                 ),
+                # Service discovery
                 PolicyRule(
                     api_groups=[""],
                     resources=["services", "endpoints"],
                     verbs=["get", "list", "watch"],
                 ),
+                # ConfigMap access for dynamic configuration
                 PolicyRule(
                     api_groups=[""],
                     resources=["configmaps"],
                     verbs=["get", "list", "watch"],
                 ),
+                # Node-level metrics and discovery
+                # Note: In namespace-scoped Roles, can list nodes but limited proxy access
+                PolicyRule(
+                    api_groups=[""],
+                    resources=["nodes", "nodes/proxy"],
+                    verbs=["get", "list", "watch"],
+                ),
+                # Ingress discovery for monitoring
+                PolicyRule(
+                    api_groups=["networking.k8s.io"],
+                    resources=["ingresses"],
+                    verbs=["get", "list", "watch"],
+                ),
+                # NOTE: Non-resource URLs (like /metrics) cannot be used in namespace-scoped Roles
+                # They can only be used in ClusterRoles. Since we prioritize namespace-scoped
+                # security, we omit the /metrics non-resource URL rule.
+                # API server metrics can still be collected via other means if needed.
             ],
         )
         resources.append(self.role_gen.generate(role_spec))

@@ -100,12 +100,23 @@ class RoleGenerator(BaseGenerator):
             raise
 
     def _create_policy_rule(self, rule: PolicyRule) -> client.V1PolicyRule:
-        """Create V1PolicyRule from PolicyRule."""
+        """Create V1PolicyRule from PolicyRule.
+        
+        Handles both resource-based rules (api_groups + resources) and
+        non-resource rules (non_resource_urls).
+        
+        Args:
+            rule: PolicyRule with either resources or non_resource_urls
+            
+        Returns:
+            V1PolicyRule Kubernetes client object
+        """
         return client.V1PolicyRule(
-            api_groups=rule.api_groups,
-            resources=rule.resources,
+            api_groups=rule.api_groups if rule.api_groups else None,
+            resources=rule.resources if rule.resources else None,
             verbs=rule.verbs,
             resource_names=rule.resource_names,
+            non_resource_ur_ls=rule.non_resource_urls if rule.non_resource_urls else None,
         )
 
 

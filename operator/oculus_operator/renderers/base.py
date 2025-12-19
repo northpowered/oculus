@@ -90,3 +90,25 @@ class ConfigRenderer(ABC):
         """Get Consul host for the namespace."""
         return f"consul.{self.namespace}.svc.cluster.local:8500"
 
+    def get_component_replicas(self, component: str) -> int:
+        """Get replica count for a component.
+        
+        Args:
+            component: Component name (e.g., 'loki', 'mimir', 'tempo')
+            
+        Returns:
+            Number of replicas configured for the component
+        """
+        component_map = {
+            'loki': self.spec.loki,
+            'mimir': self.spec.mimir,
+            'tempo': self.spec.tempo,
+            'grafana': self.spec.grafana,
+            'gateway': self.spec.gateway,
+        }
+        
+        config = component_map.get(component)
+        if config and hasattr(config, 'replicas'):
+            return config.replicas
+        return 3  # Default replica count
+

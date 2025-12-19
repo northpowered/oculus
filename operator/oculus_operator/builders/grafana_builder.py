@@ -58,6 +58,9 @@ logger = logging.getLogger(__name__)
 class GrafanaBuilder(BaseComponentBuilder):
     """Builder for Grafana component resources."""
 
+    # Role for Grafana - visualization
+    ROLE = "visualization"
+
     def __init__(self):
         """Initialize Grafana builder."""
         super().__init__("grafana")
@@ -70,11 +73,15 @@ class GrafanaBuilder(BaseComponentBuilder):
         self.ingress_gen = IngressGenerator()
         self.renderer: Optional[GrafanaRenderer] = None
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """Build all Grafana resources."""
         if not self.is_enabled(spec):
             self.logger.info("Grafana is disabled, skipping resource generation")
             return []
+
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
 
         # Initialize renderer once
         self.renderer = GrafanaRenderer(namespace, spec)

@@ -176,7 +176,7 @@ class TestMimirIngesterConfig:
 
         assert config.target == "ingester"
         assert config.multitenancy_enabled is True
-        assert config.ingester.ring.replication_factor == 1
+        assert config.ingester.ring.replication_factor == 3  # Default from parameter
         assert config.ingester.ring.num_tokens == 512
         assert config.memberlist.node_name == "mimir-ingester"
         assert config.blocks_storage.backend == "s3"
@@ -305,7 +305,7 @@ class TestMimirStoreGatewayConfig:
         )
 
         assert config.target == "store-gateway"
-        assert config.store_gateway.sharding_ring.replication_factor == 1
+        assert config.store_gateway.sharding_ring.replication_factor == 3  # Default from model
         assert config.store_gateway.sharding_ring.wait_stability_min_duration == "1m"
         assert config.memberlist.node_name == "mimir-store-gateway"
         assert config.blocks_storage.bucket_store.sync_dir == "/data/tsdb-sync"

@@ -92,12 +92,56 @@ class TestAlloyRiverConfig:
         assert 'level  = "debug"' in river
 
     def test_discovery_components(self):
-        """Test discovery includes both pods and services."""
+        """Test discovery includes pods, services, nodes, and ingresses."""
         config = AlloyRiverConfig(namespace="test")
         river = config.to_river()
         
         assert 'discovery.kubernetes "pods"' in river
         assert 'discovery.kubernetes "services"' in river
+        assert 'discovery.kubernetes "nodes"' in river
+        assert 'discovery.kubernetes "ingresses"' in river
+
+    def test_node_discovery(self):
+        """Test node discovery is configured correctly."""
+        config = AlloyRiverConfig(namespace="test")
+        river = config.to_river()
+        
+        # Node discovery should be present
+        assert 'discovery.kubernetes "nodes"' in river
+        assert 'role = "node"' in river
+        # Node discovery is cluster-wide (no namespace filter)
+        # But we still include nodes section
+
+    def test_ingress_discovery(self):
+        """Test ingress discovery is namespace-scoped."""
+        config = AlloyRiverConfig(namespace="my-namespace")
+        river = config.to_river()
+        
+        assert 'discovery.kubernetes "ingresses"' in river
+        assert 'role = "ingress"' in river
+        # Ingress discovery should be namespace-scoped
+        assert 'names = ["my-namespace"]' in river
+
+    def test_node_relabeling(self):
+        """Test node relabeling rules are present."""
+        config = AlloyRiverConfig(namespace="test")
+        river = config.to_river()
+        
+        assert 'discovery.relabel "nodes"' in river
+        assert '__meta_kubernetes_node_name' in river
+        assert '__meta_kubernetes_node_label_kubernetes_io_hostname' in river
+        assert 'kubernetes-nodes' in river
+
+    def test_ingress_relabeling(self):
+        """Test ingress relabeling rules are present."""
+        config = AlloyRiverConfig(namespace="test")
+        river = config.to_river()
+        
+        assert 'discovery.relabel "ingresses"' in river
+        assert '__meta_kubernetes_ingress_name' in river
+        assert '__meta_kubernetes_ingress_class_name' in river
+        assert '__meta_kubernetes_ingress_host' in river
+        assert 'kubernetes-ingresses' in river
 
     def test_relabeling_rules(self):
         """Test relabeling rules are present."""

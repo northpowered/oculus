@@ -59,6 +59,7 @@ class MimirIngesterFullConfig(BaseConfig):
         s3_endpoint: str,
         bucket_name: str,
         s3_region: str,
+        replicas: int = 3,
     ) -> "MimirIngesterFullConfig":
         """Create config from OculusSpec parameters."""
         consul_host = f"consul.{namespace}.svc.cluster.local:8500"
@@ -74,7 +75,7 @@ class MimirIngesterFullConfig(BaseConfig):
                     ),
                     heartbeat_period="15s",
                     heartbeat_timeout="1m",
-                    replication_factor=1,
+                    replication_factor=replicas,
                     num_tokens=512,
                     final_sleep="0s",
                 ),

@@ -65,6 +65,7 @@ class MimirDistributorFullConfig(BaseConfig):
         s3_endpoint: str,
         bucket_name: str,
         s3_region: str,
+        replicas: int = 3,
     ) -> "MimirDistributorFullConfig":
         """Create config from OculusSpec parameters."""
         consul_host = f"consul.{namespace}.svc.cluster.local:8500"
@@ -87,7 +88,7 @@ class MimirDistributorFullConfig(BaseConfig):
                         store="consul",
                         consul=MimirConsulConfig(host=consul_host),
                     ),
-                    replication_factor=1,
+                    replication_factor=replicas,
                 ),
             ),
             common=MimirCommonConfig(

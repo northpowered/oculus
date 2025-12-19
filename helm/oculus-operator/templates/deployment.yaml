@@ -6,7 +6,7 @@ metadata:
   labels:
     app: oculus-operator
 spec:
-  replicas: 1
+  replicas: {{ .Values.replicaCount | default 1 }}
   selector:
     matchLabels:
       app: oculus-operator
@@ -17,27 +17,50 @@ spec:
       annotations:
         now.local: {{now | toString | sha256sum}}
     spec:
-      serviceAccountName: oculus-operator
+      serviceAccountName: {{ .Values.serviceAccount.name | default "oculus-operator" }}
       containers:
       - name: operator
-        image: northpowered/oculus-operator:latest
-        imagePullPolicy: Always
+        image: {{ .Values.image.repository }}:{{ .Values.image.tag | default "latest" }}
+        imagePullPolicy: {{ .Values.image.pullPolicy | default "Always" }}
+        {{- if .Values.command }}
+        command:
+          {{- toYaml .Values.command | nindent 10 }}
+        {{- end }}
+        {{- if .Values.args }}
+        {{- /* Direct args override - for advanced use cases */}}
+        args:
+          {{- toYaml .Values.args | nindent 10 }}
+        {{- else if .Values.cli }}
+        {{- /* Auto-generate args from CLI configuration */}}
+        args:
+          - {{ .Values.cli.command | default "run" }}
+          {{- if and (.Values.cli.useCLIFlags | default true) (.Values.cli.flags) }}
+          {{- if .Values.cli.flags.logLevel }}
+          - --log-level
+          - {{ .Values.cli.flags.logLevel }}
+          {{- end }}
+          {{- if .Values.cli.flags.metricsPort }}
+          - --metrics-port
+          - {{ .Values.cli.flags.metricsPort | quote }}
+          {{- end }}
+          {{- end }}
+        {{- end }}
         resources:
           requests:
-            cpu: 100m
-            memory: 128Mi
+            cpu: {{ .Values.resources.requests.cpu | default "100m" }}
+            memory: {{ .Values.resources.requests.memory | default "128Mi" }}
           limits:
-            cpu: 500m
-            memory: 512Mi
+            cpu: {{ .Values.resources.limits.cpu | default "500m" }}
+            memory: {{ .Values.resources.limits.memory | default "512Mi" }}
         ports:
         - name: http
           containerPort: 8080
           protocol: TCP
         - name: https-webhook
-          containerPort: 9443
+          containerPort: {{ .Values.webhook.port | default 9443 }}
           protocol: TCP
         - name: metrics
-          containerPort: 9090
+          containerPort: {{ .Values.metrics.port | default 9090 }}
           protocol: TCP
         env:
         - name: KOPF_RUN_STANDALONE
@@ -45,9 +68,9 @@ spec:
         - name: KOPF_NAMESPACE
           value: ""
         - name: LOG_LEVEL
-          value: "INFO"
+          value: {{ .Values.logLevel | default "INFO" | quote }}
         - name: KOPF_WEBHOOKS_PORT
-          value: "9443"
+          value: {{ .Values.webhook.port | default "9443" | quote }}
         - name: KOPF_WEBHOOKS_CA_FILE
           value: "/etc/webhook/certs/ca.crt"
         - name: KOPF_WEBHOOKS_CERT_FILE
@@ -55,9 +78,9 @@ spec:
         - name: KOPF_WEBHOOKS_KEY_FILE
           value: "/etc/webhook/certs/tls.key"
         - name: METRICS_PORT
-          value: "9090"
+          value: {{ .Values.metrics.port | default "9090" | quote }}
         - name: OPERATOR_VERSION
-          value: "0.1.0"
+          value: {{ .Chart.AppVersion | default "0.1.0" | quote }}
         volumeMounts:
         - name: webhook-certs
           mountPath: /etc/webhook/certs
@@ -65,5 +88,4 @@ spec:
       volumes:
       - name: webhook-certs
         secret:
-          secretName: oculus-operator-webhook-certs
-
+          secretName: {{ .Values.webhook.certSecretName | default "oculus-operator-webhook-certs" }}

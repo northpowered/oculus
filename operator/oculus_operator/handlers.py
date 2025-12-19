@@ -219,9 +219,11 @@ def oculus_platform_handler(spec: Dict[str, Any], name: str, namespace: str, **k
         # Deploy resources using dynamic generation or legacy method
         if oculus_spec.use_dynamic_generation:
             logger.info("🔄 Step 3: Using dynamic manifest generation")
+            logger.info(f"   Cluster name: {name}")
             # Deploy all resources using dynamic generation
+            # Pass 'name' (from CRD metadata.name) as cluster_name for oculus.io/cluster label
             if not oculus_manager.deploy_all_resources(
-                oculus_spec.namespace, oculus_spec
+                oculus_spec.namespace, oculus_spec, cluster_name=name
             ):
                 logger.warning(
                     "⚠️  Failed to deploy resources via dynamic generation, "

@@ -52,6 +52,9 @@ logger = logging.getLogger(__name__)
 class ConsulBuilder(BaseComponentBuilder):
     """Builder for Consul component resources."""
 
+    # Role for Consul - service mesh / service discovery
+    ROLE = "service-mesh"
+
     def __init__(self):
         """Initialize Consul builder."""
         super().__init__("consul")
@@ -63,13 +66,17 @@ class ConsulBuilder(BaseComponentBuilder):
         self.rb_gen = RoleBindingGenerator()
         self.renderer: Optional[ConsulRenderer] = None
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """Build all Consul resources."""
         # Consul is always enabled if any component uses it
         # For now, we'll build it if mimir, loki, or tempo is enabled
         if not (spec.mimir.enabled or spec.loki.enabled or spec.tempo.enabled):
             self.logger.info("Consul not needed, skipping resource generation")
             return []
+
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
 
         # Initialize renderer once
         self.renderer = ConsulRenderer(namespace, spec)

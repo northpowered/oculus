@@ -748,6 +748,122 @@ selfMonitoring:
     enabled: false
 ```
 
+## RBAC Permissions
+
+The self-monitoring agent requires the following Kubernetes permissions to discover and monitor resources:
+
+| Resource | API Group | Verbs | Purpose |
+|----------|-----------|-------|---------|
+| pods, pods/log | "" (core) | get, list, watch | Log collection and pod metrics |
+| services, endpoints | "" (core) | get, list, watch | Service discovery for metrics scraping |
+| configmaps | "" (core) | get, list, watch | Dynamic configuration access |
+| nodes, nodes/proxy | "" (core) | get, list, watch | Node-level metrics and discovery |
+| ingresses | networking.k8s.io | get, list, watch | Ingress autodiscovery and monitoring |
+| /metrics | non-resource | get | Kubernetes API metrics endpoint |
+
+### Permission Details
+
+**Pods and Pod Logs:**
+- Discover pods running Oculus components
+- Access pod logs for log collection via `loki.source.kubernetes`
+- Scrape metrics from pod endpoints
+
+**Services and Endpoints:**
+- Service discovery for metrics targets
+- Endpoint resolution for load balancing
+
+**ConfigMaps:**
+- Access dynamic configuration
+- Future: Config reloading without restart
+
+**Nodes and Node Proxy:**
+- List all nodes in the cluster (for node discovery)
+- Access node metadata (hostname, architecture, OS)
+- Limited proxy access (namespace context only)
+- Enable node-level monitoring
+
+**Ingresses:**
+- Discover ingresses in the namespace
+- Monitor ingress health and configuration
+- Extract ingress metadata (host, path, class)
+
+**Non-Resource URLs:**
+- Access Kubernetes API `/metrics` endpoint
+- Collect API server metrics
+
+### Node Metrics
+
+Node discovery is automatically enabled and allows monitoring node-level metrics:
+
+```hcl
+// Alloy River configuration (auto-generated)
+discovery.kubernetes "nodes" {
+  role = "node"
+}
+
+discovery.relabel "nodes" {
+  targets = discovery.kubernetes.nodes.targets
+  
+  rule {
+    source_labels = ["__meta_kubernetes_node_name"]
+    target_label  = "node"
+  }
+  
+  rule {
+    source_labels = ["__meta_kubernetes_node_label_kubernetes_io_hostname"]
+    target_label  = "hostname"
+  }
+}
+```
+
+**Querying Node Metrics:**
+
+```promql
+# Nodes discovered by Alloy
+up{job="kubernetes-nodes"}
+
+# Node information with labels
+node_info{node="worker-1", hostname="worker-1", arch="amd64", os="linux"}
+```
+
+### Ingress Discovery
+
+Ingresses in the namespace are automatically discovered:
+
+```hcl
+// Alloy River configuration (auto-generated)
+discovery.kubernetes "ingresses" {
+  role = "ingress"
+  namespaces {
+    names = ["oculus-prod"]
+  }
+}
+
+discovery.relabel "ingresses" {
+  targets = discovery.kubernetes.ingresses.targets
+  
+  rule {
+    source_labels = ["__meta_kubernetes_ingress_name"]
+    target_label  = "ingress"
+  }
+  
+  rule {
+    source_labels = ["__meta_kubernetes_ingress_host"]
+    target_label  = "host"
+  }
+}
+```
+
+**Querying Ingress Metrics:**
+
+```promql
+# Ingresses by class
+count by (ingress_class) (up{job="kubernetes-ingresses"})
+
+# Specific ingress
+up{job="kubernetes-ingresses", ingress="grafana-ingress", host="grafana.example.com"}
+```
+
 ## Security Considerations
 
 ### Namespace-Scoped RBAC
@@ -761,10 +877,42 @@ metadata:
   name: oculus-self-monitoring
   namespace: <your-namespace>
 rules:
+  # Core resources
   - apiGroups: [""]
-    resources: ["pods", "services", "configmaps"]
-    verbs: ["list", "watch"]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+  # Node monitoring
+  - apiGroups: [""]
+    resources: ["nodes", "nodes/proxy"]
+    verbs: ["get", "list", "watch"]
+  # Ingress discovery
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  # Non-resource URLs
+  - apiGroups: []
+    resources: []
+    nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
 ```
+
+**Security Benefits:**
+- ✅ Isolated per tenant/namespace
+- ✅ Cannot access resources in other namespaces
+- ✅ Reduced security blast radius
+- ✅ Principle of least privilege
+- ✅ All permissions are read-only
+
+**Limitations:**
+- ❌ Cannot access resources across namespaces
+- ❌ Node/proxy access limited to namespace context
+- ⚠️ Sufficient for monitoring Oculus components within namespace
 
 ### Pod Security Context
 

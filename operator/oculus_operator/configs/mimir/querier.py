@@ -7,6 +7,9 @@ from oculus_operator.configs.mimir.common import (
     MimirServerConfig,
     MimirActivityTrackerConfig,
     MimirMemberlistConfig,
+    MimirIngesterRingConfig,
+    MimirKVStoreConfig,
+    MimirConsulConfig,
 )
 from oculus_operator.configs.mimir.storage import (
     MimirCommonConfig,
@@ -23,6 +26,12 @@ class MimirQuerierSettings(BaseConfig):
 
     max_concurrent: int = Field(default=16, ge=1)
     timeout: str = Field(default="2m")
+
+
+class MimirIngesterRefConfig(BaseConfig):
+    """Ingester reference config for Querier to find ingesters."""
+
+    ring: MimirIngesterRingConfig
 
 
 class MimirFrontendWorkerConfig(BaseConfig):
@@ -57,6 +66,9 @@ class MimirQuerierFullConfig(BaseConfig):
     # Mimir 3.0: Frontend worker to connect to query-scheduler
     frontend_worker: MimirFrontendWorkerConfig
 
+    # Ingester ring config - querier uses this to find ingesters for recent data
+    ingester: MimirIngesterRefConfig
+
     memberlist: MimirMemberlistConfig
 
     multitenancy_enabled: bool = Field(default=True)
@@ -73,8 +85,11 @@ class MimirQuerierFullConfig(BaseConfig):
         s3_endpoint: str,
         bucket_name: str,
         s3_region: str,
+        replicas: int = 3,
     ) -> "MimirQuerierFullConfig":
         """Create config from OculusSpec parameters."""
+        consul_host = f"consul.{namespace}.svc.cluster.local:8500"
+
         return cls(
             namespace=namespace,
             multitenancy_enabled=multitenancy_enabled,
@@ -86,6 +101,16 @@ class MimirQuerierFullConfig(BaseConfig):
                 scheduler_address=(
                     f"mimir-query-scheduler.{namespace}."
                     f"svc.cluster.local:9095"
+                ),
+            ),
+            # Ingester ring config - querier uses this to find ingesters
+            ingester=MimirIngesterRefConfig(
+                ring=MimirIngesterRingConfig(
+                    kvstore=MimirKVStoreConfig(
+                        store="consul",
+                        consul=MimirConsulConfig(host=consul_host),
+                    ),
+                    replication_factor=replicas,
                 ),
             ),
             memberlist=MimirMemberlistConfig(

@@ -11,8 +11,24 @@ from oculus_operator.image_manager import ImageManager
 logger = logging.getLogger(__name__)
 
 
+# Role mapping for Oculus components
+COMPONENT_ROLES = {
+    'mimir': 'metrics',
+    'loki': 'logs',
+    'tempo': 'traces',
+    'grafana': 'visualization',
+    'gateway': 'gateway',
+    'consul': 'service-mesh',
+    'minio': 'storage',
+    'self-monitoring': 'agent',
+}
+
+
 class BaseComponentBuilder(ABC):
     """Abstract base class for component builders."""
+    
+    # Role for this component - can be overridden by subclasses
+    ROLE: str = ""
 
     def __init__(self, component_name: str):
         """
@@ -24,15 +40,35 @@ class BaseComponentBuilder(ABC):
         self.component_name = component_name
         self.logger = logging.getLogger(self.__class__.__name__)
         self.image_manager = ImageManager
+        # Cluster name - set by component_builder before building
+        self._cluster_name: Optional[str] = None
+    
+    @property
+    def cluster_name(self) -> Optional[str]:
+        """Get the cluster name."""
+        return self._cluster_name
+    
+    @cluster_name.setter
+    def cluster_name(self, value: str):
+        """Set the cluster name."""
+        self._cluster_name = value
+    
+    @property
+    def role(self) -> str:
+        """Get the role for this component."""
+        if self.ROLE:
+            return self.ROLE
+        return COMPONENT_ROLES.get(self.component_name, 'unknown')
 
     @abstractmethod
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """
         Build all resources for this component.
 
         Args:
             namespace: Kubernetes namespace
             spec: OculusSpec with platform configuration
+            cluster_name: Optional cluster name from OculusPlatform CRD metadata.name
 
         Returns:
             List of Kubernetes client API objects
@@ -110,9 +146,39 @@ class BaseComponentBuilder(ABC):
             return component_config.replicas
         return 3  # Default
 
+    def get_oculus_labels(self, microservice: Optional[str] = None) -> Dict[str, str]:
+        """
+        Get Oculus-specific labels for component resources.
+        
+        These labels enable auto-discovery by the self-monitoring agent.
+
+        Args:
+            microservice: Optional microservice name (e.g., 'distributor', 'ingester')
+
+        Returns:
+            Dictionary of Oculus-specific labels with oculus.io/ prefix
+        """
+        labels = {
+            'oculus.io/component': self.component_name,
+            'oculus.io/role': self.role,
+        }
+        
+        # Add cluster name if set
+        if self._cluster_name:
+            labels['oculus.io/cluster'] = self._cluster_name
+        
+        # Add microservice label if provided
+        if microservice:
+            labels['oculus.io/microservice'] = microservice
+        
+        return labels
+
     def get_base_labels(self, microservice: Optional[str] = None) -> Dict[str, str]:
         """
         Get base labels for component resources.
+        
+        Includes both standard Kubernetes labels and Oculus-specific labels
+        for auto-discovery by the self-monitoring agent.
 
         Args:
             microservice: Optional microservice name (e.g., 'distributor', 'ingester')
@@ -120,17 +186,29 @@ class BaseComponentBuilder(ABC):
         Returns:
             Dictionary of labels
         """
+        # Standard Kubernetes labels
         labels = {
             'app': self.component_name,
             'component': self.component_name,
+            'app.kubernetes.io/name': self.component_name,
+            'app.kubernetes.io/component': microservice if microservice else self.component_name,
+            'app.kubernetes.io/part-of': 'oculus',
+            'app.kubernetes.io/managed-by': 'oculus-operator',
         }
+        
         if microservice:
             labels['microservice'] = microservice
+        
+        # Add Oculus-specific labels for auto-discovery
+        labels.update(self.get_oculus_labels(microservice))
+        
         return labels
 
     def get_selector_labels(self, microservice: Optional[str] = None) -> Dict[str, str]:
         """
         Get selector labels for services.
+        
+        Uses minimal labels to ensure stable selection across updates.
 
         Args:
             microservice: Optional microservice name
@@ -138,5 +216,10 @@ class BaseComponentBuilder(ABC):
         Returns:
             Dictionary of selector labels
         """
-        return self.get_base_labels(microservice)
+        labels = {
+            'app': self.component_name,
+        }
+        if microservice:
+            labels['microservice'] = microservice
+        return labels
 

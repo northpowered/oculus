@@ -314,7 +314,7 @@ class OculusDeploymentManager:
                 )
                 return "Unknown"
     
-    def deploy_all_resources(self, namespace: str, spec: OculusSpec) -> bool:
+    def deploy_all_resources(self, namespace: str, spec: OculusSpec, cluster_name: str = None) -> bool:
         """
         Deploy all resources using dynamic manifest generation.
         
@@ -324,6 +324,8 @@ class OculusDeploymentManager:
         Args:
             namespace: Target namespace
             spec: OculusSpec with component configurations
+            cluster_name: Cluster name from OculusPlatform CRD metadata.name.
+                          Used for oculus.io/cluster label on all resources.
         
         Returns:
             True if successful, False otherwise
@@ -336,11 +338,13 @@ class OculusDeploymentManager:
             
             logger.info("="*100)
             logger.info(f"🎯 DEPLOYING OCULUS PLATFORM TO NAMESPACE: {namespace}")
+            if cluster_name:
+                logger.info(f"   Cluster name: {cluster_name}")
             logger.info("="*100)
             
-            # Build all resources from spec
+            # Build all resources from spec, passing cluster_name for label generation
             logger.info("🔨 Phase 1: Resource Generation")
-            resources = self._component_builder.build_all(namespace, spec)
+            resources = self._component_builder.build_all(namespace, spec, cluster_name)
             
             if not resources:
                 logger.warning("⚠️  No resources generated - check component configuration")

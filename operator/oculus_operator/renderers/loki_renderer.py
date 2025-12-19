@@ -46,6 +46,7 @@ class LokiRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("loki", "loki-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("loki"),
             s3_force_path_style=self.get_s3_force_path_style(),
         )
         return config.to_yaml()
@@ -57,6 +58,7 @@ class LokiRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("loki", "loki-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("loki"),
             s3_force_path_style=self.get_s3_force_path_style(),
         )
         return config.to_yaml()
@@ -68,6 +70,7 @@ class LokiRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("loki", "loki-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("loki"),
             s3_force_path_style=self.get_s3_force_path_style(),
         )
         return config.to_yaml()
@@ -79,6 +82,7 @@ class LokiRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("loki", "loki-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("loki"),
             s3_force_path_style=self.get_s3_force_path_style(),
         )
         return config.to_yaml()
@@ -90,6 +94,7 @@ class LokiRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("loki", "loki-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("loki"),
             s3_force_path_style=self.get_s3_force_path_style(),
         )
         return config.to_yaml()

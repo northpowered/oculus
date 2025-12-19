@@ -254,6 +254,7 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
                 "priority": 10
             }
             # Query endpoints: /api/v1/logs/* -> Loki /loki/api/v1/*
+            # Note: Using loki-querier due to missing query-scheduler
             routers["logs-query"] = {
                 "rule": (
                     "PathPrefix(`/api/v1/logs/query`) || "
@@ -261,19 +262,19 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
                     "PathPrefix(`/api/v1/logs/label/`) || "
                     "PathPrefix(`/api/v1/logs/tail`)"
                 ),
-                "service": "loki-query-frontend",
+                "service": "loki-querier",
                 "entryPoints": ["web", "websecure"],
                 "middlewares": middlewares + ["rewrite-logs-query"],
                 "priority": 10
             }
-            
-            
-            # Native Loki API routes for Grafana datasource compatibility  
-            # These have LOWEST priority (1) to avoid conflicts with unified routes
+
+            # Native Loki API routes for Grafana datasource
+            # These have LOWEST priority (1) to avoid conflicts
             # Grafana Loki datasource hardcodes /loki/api/v1/* paths
+            # Note: Using loki-querier due to missing query-scheduler
             routers["loki-native"] = {
                 "rule": "PathPrefix(`/loki/api/v1/`)",
-                "service": "loki-query-frontend",
+                "service": "loki-querier",
                 "entryPoints": ["web", "websecure"],
                 "middlewares": middlewares,
                 "priority": 1  # LOWEST priority
@@ -350,8 +351,10 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
             services["loki-distributor"] = self._create_service_config(
                 namespace, "loki-distributor", LOKI_PORTS.http, health_check
             )
-            services["loki-query-frontend"] = self._create_service_config(
-                namespace, "loki-query-frontend", LOKI_PORTS.http, health_check
+            # Using loki-querier directly instead of query-frontend
+            # due to missing query-scheduler component
+            services["loki-querier"] = self._create_service_config(
+                namespace, "loki-querier", LOKI_PORTS.http, health_check
             )
 
         # Tempo services (uses port 3200)

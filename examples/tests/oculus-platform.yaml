@@ -44,15 +44,15 @@ spec:
             bucket: custom-tempo
   mimir:
     enabled: true
-    replicas: 1
+    replicas: 3
     version: "3.0.0"
   loki:
     enabled: true
-    replicas: 1
+    replicas: 3
     version: "2.9.0"
   tempo:
     enabled: true
-    replicas: 1
+    replicas: 3
     version: "2.6.0"
   grafana:
     enabled: true

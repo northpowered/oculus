@@ -1,0 +1,20 @@
+target: query-frontend
+server:
+  http_listen_port: 8080
+  grpc_listen_port: 9095
+  log_level: info
+activity_tracker:
+  filepath: /tmp/metrics-activity.log
+  max_entries: 1024
+frontend:
+  query_stats_enabled: true
+  scheduler_address: mimir-query-scheduler.oculus-01.svc.cluster.local:9095
+multitenancy_enabled: true
+common:
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus-01.svc.cluster.local:9000
+      bucket_name: custom-mimir
+      region: us-east-1
+      insecure: true

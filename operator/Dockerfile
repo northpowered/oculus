@@ -60,6 +60,11 @@ EXPOSE 8080 9443 9090
 # Switch to non-root user
 USER operator
 
-# Run operator
-CMD ["uv", "run", "oculus_operator/main.py"]
+# Default entrypoint - can be overridden by Kubernetes
+# Uses the new Typer CLI with 'run' subcommand
+ENTRYPOINT ["uv", "run", "python", "-m", "oculus_operator.main"]
+
+# Default command - starts the operator
+# Can be overridden to use other CLI commands
+CMD ["run"]
 

@@ -36,7 +36,7 @@ common:
       region: ${{S3_REGION:-{s3_region}}}
       s3forcepathstyle: ${{S3_FORCE_PATH_STYLE:-{s3_force_path_style}}}
       insecure: true
-  replication_factor: 3
+  replication_factor: 1
   ring:
     kvstore:
       store: consul
@@ -100,7 +100,7 @@ common:
       region: ${{S3_REGION:-{s3_region}}}
       s3forcepathstyle: ${{S3_FORCE_PATH_STYLE:-{s3_force_path_style}}}
       insecure: true
-  replication_factor: 3
+  replication_factor: 1
   ring:
     kvstore:
       store: consul
@@ -169,7 +169,7 @@ common:
       region: ${{S3_REGION:-{s3_region}}}
       s3forcepathstyle: ${{S3_FORCE_PATH_STYLE:-{s3_force_path_style}}}
       insecure: true
-  replication_factor: 3
+  replication_factor: 1
   ring:
     kvstore:
       store: consul
@@ -232,7 +232,7 @@ common:
       region: ${{S3_REGION:-{s3_region}}}
       s3forcepathstyle: ${{S3_FORCE_PATH_STYLE:-{s3_force_path_style}}}
       insecure: true
-  replication_factor: 3
+  replication_factor: 1
   ring:
     kvstore:
       store: consul
@@ -293,7 +293,7 @@ common:
       region: ${{S3_REGION:-{s3_region}}}
       s3forcepathstyle: ${{S3_FORCE_PATH_STYLE:-{s3_force_path_style}}}
       insecure: true
-  replication_factor: 3
+  replication_factor: 1
   ring:
     kvstore:
       store: consul

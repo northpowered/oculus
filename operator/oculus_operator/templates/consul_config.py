@@ -32,13 +32,13 @@ class ConsulConfig(ConfigTemplate):
             "data_dir": "/consul/data",
             "log_level": "INFO",
             "server": True,
-            "ui_config": {
-                "enabled": True
-            },
             "client_addr": "0.0.0.0",
             "bind_addr": "0.0.0.0",
             "bootstrap_expect": replication_factor,
             "retry_join": retry_join,
+            "ui_config": {
+                "enabled": True
+            },
             "connect": {
                 "enabled": True
             },
@@ -52,8 +52,17 @@ class ConsulConfig(ConfigTemplate):
             },
             "acl": {
                 "enabled": False,
-                "default_policy": "allow"
-            }
+                "default_policy": "allow",
+                "enable_token_persistence": False
+            },
+            "telemetry": {
+                "prometheus_retention_time": "60s",
+                "disable_hostname": True
+            },
+            # Prevent "rejoin age too old" errors - allow rejoining after extended downtime
+            "leave_on_terminate": False,
+            "skip_leave_on_interrupt": True,
+            "rejoin_after_leave": True
         }
 
         # Format JSON with proper indentation

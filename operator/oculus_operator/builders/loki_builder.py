@@ -48,6 +48,9 @@ logger = logging.getLogger(__name__)
 class LokiBuilder(BaseComponentBuilder):
     """Builder for Loki component resources."""
 
+    # Role for Loki - logs backend
+    ROLE = "logs"
+
     def __init__(self):
         """Initialize Loki builder."""
         super().__init__('loki')
@@ -60,11 +63,15 @@ class LokiBuilder(BaseComponentBuilder):
         self.rb_gen = RoleBindingGenerator()
         self.renderer: Optional[LokiRenderer] = None
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """Build all Loki resources."""
         if not self.is_enabled(spec):
             self.logger.info("Loki is disabled, skipping resource generation")
             return []
+
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
 
         # Initialize renderer once
         self.renderer = LokiRenderer(namespace, spec)

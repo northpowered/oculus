@@ -61,13 +61,17 @@ class MimirBuilder(BaseComponentBuilder):
         self.rb_gen = RoleBindingGenerator()
         self.renderer: Optional[MimirRenderer] = None
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    # Role for Mimir - metrics backend
+    ROLE = "metrics"
+
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """
         Build all Mimir resources.
 
         Args:
             namespace: Kubernetes namespace
             spec: OculusSpec with platform configuration
+            cluster_name: Optional cluster name from OculusPlatform CRD metadata.name
 
         Returns:
             List of Kubernetes client API objects
@@ -75,6 +79,10 @@ class MimirBuilder(BaseComponentBuilder):
         if not self.is_enabled(spec):
             self.logger.info("Mimir is disabled, skipping resource generation")
             return []
+
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
 
         # Initialize renderer once
         self.renderer = MimirRenderer(namespace, spec)

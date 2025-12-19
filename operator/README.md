@@ -68,9 +68,86 @@ spec:
 
 For detailed information, see the [Self-Monitoring Documentation](docs/self-monitoring.md).
 
+## Installation
+
+The operator requires Python 3.13+ and `uv` for dependency management.
+
+```bash
+cd operator
+uv sync
+```
+
+## Quick Start
+
+### 1. Install Dependencies
+
+```bash
+cd operator
+uv sync
+```
+
+### 2. Test Config Generation (No Kubernetes Required)
+
+```bash
+# Generate configs from example CRD
+python -m oculus_operator.main cli config-generator \
+  ../examples/crd/oculus-platform.yaml \
+  -o ./test-configs -v
+
+# Inspect generated configs
+ls -la ./test-configs/
+cat ./test-configs/mimir/distributor.yaml
+```
+
+### 3. Run the Operator (Requires Kubernetes)
+
+```bash
+# Ensure kubectl is configured
+kubectl cluster-info
+
+# Start the operator
+python -m oculus_operator.main run
+```
+
+## CLI Usage
+
+The operator provides a CLI for both running the operator and debugging tools.
+
+### Running the Operator
+
+```bash
+# Start the operator
+python -m oculus_operator.main run
+
+# With custom options
+python -m oculus_operator.main run --metrics-port 8080 --log-level DEBUG
+```
+
+### Config Generator
+
+Generate component configurations locally for debugging:
+
+```bash
+# Generate all configs from a CRD
+python -m oculus_operator.main cli config-generator \
+  ../examples/crd/oculus-platform.yaml \
+  --output ./debug-configs
+
+# View generated Mimir config
+cat ./debug-configs/mimir/distributor.yaml
+```
+
+See [CLI Reference](docs/cli-reference.md) for complete documentation.
+
 ## Documentation
 
 For complete documentation, see the [docs](docs/) directory or visit our documentation site.
+
+Key documentation:
+- [CLI Reference](docs/cli-reference.md) - Complete CLI command documentation
+- [Self-Monitoring](docs/self-monitoring.md) - Self-monitoring configuration
+- [User Guide](docs/docs/user-guide/quickstart.md) - Installation and usage
+- [Developer Guide](docs/docs/developer-guide/index.md) - Development information
 
 ### Building Documentation
 
@@ -85,10 +162,6 @@ cd docs
 # Or build static site
 uv run mkdocs build --config-file docs/mkdocs.yml
 ```
-
-## Quick Start
-
-See the [User Guide](docs/docs/user-guide/quickstart.md) for installation and usage instructions.
 
 ## Development
 

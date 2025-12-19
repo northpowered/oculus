@@ -1,8 +1,9 @@
 """Alloy configuration renderer for self-monitoring."""
 
-from typing import Literal
+from typing import Literal, Optional
 from oculus_operator.renderers.base import ConfigRenderer
 from oculus_operator.configs.alloy import AlloyRiverConfig
+from oculus_operator.models import OculusSpec
 
 
 AlloyComponent = Literal["config"]
@@ -14,6 +15,17 @@ class AlloyRenderer(ConfigRenderer):
     Generates Grafana Alloy River configuration based on the
     OculusPlatform CRD specification.
     """
+
+    def __init__(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None):
+        """Initialize the Alloy renderer.
+        
+        Args:
+            namespace: Kubernetes namespace
+            spec: OculusPlatform specification
+            cluster_name: Optional cluster name from OculusPlatform CRD metadata.name
+        """
+        super().__init__(namespace, spec)
+        self.cluster_name = cluster_name
 
     def render(self, component: AlloyComponent = "config") -> str:
         """Render Alloy configuration.
@@ -49,7 +61,7 @@ class AlloyRenderer(ConfigRenderer):
         if self_mon.logs is not None:
             logs_enabled = self_mon.logs.enabled
 
-        # Generate configuration
+        # Generate configuration with cluster_name for label-based discovery
         config = AlloyRiverConfig(
             namespace=self.namespace,
             tenant=self_mon.tenant,
@@ -57,6 +69,7 @@ class AlloyRenderer(ConfigRenderer):
             scrape_interval=self_mon.scrape_interval,
             metrics_enabled=metrics_enabled,
             logs_enabled=logs_enabled,
+            cluster_name=self.cluster_name,
         )
 
         return config.to_river()

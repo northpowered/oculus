@@ -64,6 +64,9 @@ logger = logging.getLogger(__name__)
 class GatewayBuilder(BaseComponentBuilder):
     """Builder for Gateway component resources."""
 
+    # Role for Gateway - API gateway / ingress
+    ROLE = "gateway"
+
     def __init__(self):
         """Initialize Gateway builder."""
         super().__init__("gateway")
@@ -75,11 +78,15 @@ class GatewayBuilder(BaseComponentBuilder):
         self.rb_gen = RoleBindingGenerator()
         self.ingress_gen = IngressGenerator()
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """Build all Gateway resources."""
         if not self.is_enabled(spec):
             self.logger.info("Gateway is disabled, skipping resource generation")
             return []
+
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
 
         resources = []
 

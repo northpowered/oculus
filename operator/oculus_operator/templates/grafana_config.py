@@ -65,16 +65,23 @@ class GrafanaDatasourcesConfig(ConfigTemplate):
 
     def render(self, namespace: str, spec: OculusSpec) -> str:
         """Render Grafana datasources configuration."""
-        config = """apiVersion: 1
+        # Use Gateway unified API endpoints instead of direct backend
+        gateway_url = (
+            f"http://oculus-gateway.{namespace}.svc.cluster.local:8080"
+        )
+
+        config = f"""apiVersion: 1
 
 datasources:
   - name: Mimir
     type: prometheus
     access: proxy
-    url: http://mimir-query-frontend:8080
+    url: {gateway_url}
     isDefault: true
     jsonData:
       httpMethod: POST
+      # Use Prometheus-compatible API endpoints
+      # Gateway routes /api/v1/* to Mimir's /prometheus/api/v1/*
       exemplarTraceIdDestinations:
         - name: traceID
           datasourceUid: tempo
@@ -83,21 +90,21 @@ datasources:
   - name: Loki
     type: loki
     access: proxy
-    url: http://loki-query-frontend:3100
+    url: {gateway_url}/loki
     jsonData:
       maxLines: 1000
 
   - name: Tempo
     type: tempo
     access: proxy
-    url: http://tempo-querier:3200
+    url: {gateway_url}
     uid: tempo
     jsonData:
       httpMethod: GET
       tracesToLogs:
         datasourceUid: loki
         tags: ['job', 'instance', 'pod', 'namespace']
-        mappedTags: [{ key: 'service.name', value: 'service' }]
+        mappedTags: [{{ key: 'service.name', value: 'service' }}]
         mapTagNamesEnabled: false
         spanStartTimeShift: '1h'
         spanEndTimeShift: '1h'
@@ -105,10 +112,12 @@ datasources:
         filterBySpanID: false
       tracesToMetrics:
         datasourceUid: mimir
-        tags: [{ key: 'service.name', value: 'service' }, { key: 'job' }]
+        tags: [{{ key: 'service.name', value: 'service' }}, \
+{{ key: 'job' }}]
         queries:
           - name: 'Sample query'
-            query: 'sum(rate(tempo_spanmetrics_latency_bucket{$$__tags}[5m]))'
+            query: 'sum(rate(tempo_spanmetrics_latency_bucket\
+{{$$__tags}}[5m]))'
       nodeGraph:
         enabled: true
       search:
@@ -119,5 +128,4 @@ datasources:
         type: 'Tag'
         tag: 'http.path'
 """
-        return self.substitute_namespace(config, namespace)
-
+        return config

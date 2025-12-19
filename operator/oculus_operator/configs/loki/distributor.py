@@ -56,6 +56,7 @@ class LokiDistributorFullConfig(BaseConfig):
         s3_endpoint: str,
         bucket_name: str,
         s3_region: str,
+        replicas: int = 3,
         s3_force_path_style: bool = True,
     ) -> "LokiDistributorFullConfig":
         """Create config from OculusSpec parameters."""
@@ -74,7 +75,7 @@ class LokiDistributorFullConfig(BaseConfig):
                         s3forcepathstyle=s3_force_path_style,
                     ),
                 ),
-                replication_factor=3,
+                replication_factor=replicas,
                 ring=LokiRingConfig(
                     kvstore=LokiKVStoreConfig(
                         store="consul",

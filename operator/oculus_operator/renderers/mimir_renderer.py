@@ -63,6 +63,7 @@ class MimirRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("mimir", "mimir-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("mimir"),
         )
         return config.to_yaml()
 
@@ -74,6 +75,7 @@ class MimirRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("mimir", "mimir-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("mimir"),
         )
         return config.to_yaml()
 
@@ -85,6 +87,7 @@ class MimirRenderer(ConfigRenderer):
             s3_endpoint=self.get_s3_endpoint(),
             bucket_name=self.get_bucket_name("mimir", "mimir-data"),
             s3_region=self.get_s3_region(),
+            replicas=self.get_component_replicas("mimir"),
         )
         return config.to_yaml()
 

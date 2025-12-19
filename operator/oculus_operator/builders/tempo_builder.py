@@ -48,6 +48,9 @@ logger = logging.getLogger(__name__)
 class TempoBuilder(BaseComponentBuilder):
     """Builder for Tempo component resources."""
 
+    # Role for Tempo - traces backend
+    ROLE = "traces"
+
     def __init__(self):
         """Initialize Tempo builder."""
         super().__init__('tempo')
@@ -60,11 +63,15 @@ class TempoBuilder(BaseComponentBuilder):
         self.rb_gen = RoleBindingGenerator()
         self.renderer: Optional[TempoRenderer] = None
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """Build all Tempo resources."""
         if not self.is_enabled(spec):
             self.logger.info("Tempo is disabled, skipping resource generation")
             return []
+
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
 
         # Initialize renderer once
         self.renderer = TempoRenderer(namespace, spec)

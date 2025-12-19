@@ -57,7 +57,7 @@ class MimirIngesterRingConfig(BaseConfig):
     kvstore: MimirKVStoreConfig
     heartbeat_period: str = Field(default="15s")
     heartbeat_timeout: str = Field(default="1m")
-    replication_factor: int = Field(default=1, ge=1)  # Changed from 3 to 1 for dev
+    replication_factor: int = Field(default=3, ge=1)
     num_tokens: int = Field(default=512, ge=1)
     final_sleep: str = Field(default="0s")
 

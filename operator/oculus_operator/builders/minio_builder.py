@@ -3,7 +3,7 @@ Builder for MinIO component resources.
 """
 
 import logging
-from typing import List, Any
+from typing import List, Any, Optional
 from oculus_operator.models import OculusSpec, ResourceConfig, ResourceRequests, ResourceLimits
 from oculus_operator.builders.base import BaseComponentBuilder
 from oculus_operator.generators import (
@@ -49,6 +49,9 @@ logger = logging.getLogger(__name__)
 class MinIOBuilder(BaseComponentBuilder):
     """Builder for MinIO component resources."""
 
+    # Role for MinIO - object storage
+    ROLE = "storage"
+
     def __init__(self):
         """Initialize MinIO builder."""
         super().__init__('minio')
@@ -60,11 +63,15 @@ class MinIOBuilder(BaseComponentBuilder):
         self.role_gen = RoleGenerator()
         self.rb_gen = RoleBindingGenerator()
 
-    def build_all(self, namespace: str, spec: OculusSpec) -> List[Any]:
+    def build_all(self, namespace: str, spec: OculusSpec, cluster_name: Optional[str] = None) -> List[Any]:
         """Build all MinIO resources."""
         if not spec.minio or not spec.minio.enabled:
             self.logger.info("MinIO is disabled, skipping resource generation")
             return []
+
+        # Set cluster name for label generation
+        if cluster_name:
+            self.cluster_name = cluster_name
 
         resources = []
         resources.extend(self._build_rbac(namespace, spec))

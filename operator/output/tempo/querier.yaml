@@ -1,0 +1,33 @@
+target: querier
+multitenancy_enabled: true
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9095
+  log_level: info
+querier:
+  max_concurrent_queries: 20
+  frontend_worker:
+    frontend_address: tempo-query-frontend.oculus-01.svc.cluster.local:9095
+    parallelism: 4
+memberlist:
+  join_members:
+  - tempo-distributor.oculus-01.svc.cluster.local:7946
+  - tempo-ingester.oculus-01.svc.cluster.local:7946
+  - tempo-querier.oculus-01.svc.cluster.local:7946
+  - tempo-compactor.oculus-01.svc.cluster.local:7946
+  bind_port: 7946
+storage:
+  trace:
+    backend: s3
+    s3:
+      bucket: custom-tempo
+      endpoint: minio.oculus-01.svc.cluster.local:9000
+      region: us-east-1
+      insecure: true
+    pool:
+      max_workers: 100
+      queue_depth: 10000
+    block:
+      bloom_filter_false_positive: 0.05
+    wal:
+      path: /var/tempo/wal
