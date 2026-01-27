@@ -1,0 +1,465 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://oculus.io/docs/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/cli-reference/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/cli-reference/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/cli-reference/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/api-reference/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/api-reference/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/api-reference/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/api-reference/oculusplatform/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/api-reference/oculusplatform/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/api-reference/oculusplatform/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/api-reference/tenant/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/api-reference/tenant/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/api-reference/tenant/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/architecture/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/architecture/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/contributing/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/contributing/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/contributing/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/crd-specification/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/crd-specification/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/crd-specification/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/project-structure/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/project-structure/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/project-structure/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/testing/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/testing/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/testing/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/extending/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/extending/adding-components/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/adding-components/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/adding-components/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/extending/custom-builders/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/custom-builders/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/custom-builders/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/developer-guide/extending/custom-renderers/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/custom-renderers/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/custom-renderers/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/runbooks/consul-cluster-recovery/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/runbooks/consul-cluster-recovery/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/runbooks/consul-cluster-recovery/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/troubleshooting/consul-startup-issues/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/troubleshooting/consul-startup-issues/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/troubleshooting/consul-startup-issues/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/configuration/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/configuration/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/configuration/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/installation/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/installation/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/installation/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/multitenancy/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/multitenancy/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/multitenancy/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/nodeselector/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/nodeselector/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/nodeselector/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/quickstart/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/quickstart/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/quickstart/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/self-monitoring/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/self-monitoring/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/self-monitoring/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/storage/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/storage/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/storage/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/troubleshooting/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/troubleshooting/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/troubleshooting/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/components/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/components/gateway/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/gateway/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/gateway/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/components/grafana/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/grafana/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/grafana/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/components/loki/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/loki/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/loki/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/components/mimir/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/mimir/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/mimir/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/components/minio/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/minio/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/minio/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/user-guide/components/tempo/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/tempo/"/>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/tempo/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/cli-reference/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/cli-reference/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/cli-reference/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/api-reference/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/api-reference/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/api-reference/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/api-reference/oculusplatform/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/api-reference/oculusplatform/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/api-reference/oculusplatform/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/api-reference/tenant/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/api-reference/tenant/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/api-reference/tenant/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/architecture/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/architecture/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/contributing/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/contributing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/contributing/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/crd-specification/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/crd-specification/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/crd-specification/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/project-structure/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/project-structure/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/project-structure/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/testing/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/testing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/testing/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/extending/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/extending/adding-components/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/adding-components/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/adding-components/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/extending/custom-builders/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/custom-builders/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/custom-builders/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/developer-guide/extending/custom-renderers/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/developer-guide/extending/custom-renderers/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/developer-guide/extending/custom-renderers/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/runbooks/consul-cluster-recovery/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/runbooks/consul-cluster-recovery/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/runbooks/consul-cluster-recovery/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/troubleshooting/consul-startup-issues/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/troubleshooting/consul-startup-issues/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/troubleshooting/consul-startup-issues/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/configuration/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/configuration/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/configuration/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/installation/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/installation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/installation/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/multitenancy/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/multitenancy/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/multitenancy/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/nodeselector/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/nodeselector/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/nodeselector/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/quickstart/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/quickstart/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/quickstart/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/self-monitoring/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/self-monitoring/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/self-monitoring/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/storage/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/storage/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/storage/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/troubleshooting/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/troubleshooting/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/troubleshooting/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/components/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/components/gateway/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/gateway/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/gateway/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/components/grafana/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/grafana/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/grafana/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/components/loki/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/loki/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/loki/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/components/mimir/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/mimir/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/mimir/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/components/minio/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/minio/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/minio/"/>
+    </url>
+    <url>
+        <loc>https://oculus.io/docs/ru/user-guide/components/tempo/</loc>
+        <lastmod>2026-01-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ru" href="https://oculus.io/docs/ru/user-guide/components/tempo/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://oculus.io/docs/user-guide/components/tempo/"/>
+    </url>
+</urlset>
