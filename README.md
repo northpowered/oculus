@@ -1,6 +1,8 @@
 # Oculus - Universal Observability Platform
 
-Oculus is a production-ready, universal observability platform based on the Grafana stack, designed for easy deployment on Kubernetes clusters. It provides comprehensive observability capabilities for metrics, logs, and traces.
+> Pre-alfa version! Documentation was vibecoded!
+
+Oculus is universal observability platform based on the Grafana stack, designed for easy deployment on Kubernetes clusters. It provides comprehensive observability capabilities for metrics, logs, and traces.
 
 ## Architecture Overview
 

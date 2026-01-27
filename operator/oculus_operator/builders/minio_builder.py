@@ -213,6 +213,12 @@ class MinIOBuilder(BaseComponentBuilder):
             security_context=PodSecurityContext(fs_group=1000, run_as_user=1000),
             volumes=volumes,
             labels=labels,
+            annotations={
+                "prometheus.io/scrape": "true",
+                "prometheus.io/port": str(MINIO_PORTS.api),
+                "prometheus.io/path": "/minio/v2/metrics/cluster",
+            },
+            node_selector=self._get_node_selector(spec),
         )
 
         statefulset_spec = StatefulSetSpec(
@@ -322,6 +328,7 @@ class MinIOBuilder(BaseComponentBuilder):
         pod_template = PodTemplateSpec(
             containers=[container],
             labels=labels,
+            node_selector=self._get_node_selector(spec),
         )
 
         job_spec = JobSpec(

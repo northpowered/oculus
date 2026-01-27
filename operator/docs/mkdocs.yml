@@ -75,6 +75,7 @@ plugins:
             User Guide: Руководство пользователя
             Developer Guide: Руководство разработчика
             API Reference: Справочник API
+            Operations: Эксплуатация
             Installation: Установка
             Quickstart: Быстрый старт
             Configuration: Конфигурация
@@ -82,6 +83,7 @@ plugins:
             Multitenancy: Мультитенантность
             Storage: Хранилище
             Troubleshooting: Устранение неполадок
+            Runbooks: Руководства по восстановлению
             Architecture: Архитектура
             Project Structure: Структура проекта
             CRD Specification: Спецификация CRD
@@ -160,9 +162,17 @@ nav:
       - Grafana: user-guide/components/grafana.md
       - Gateway: user-guide/components/gateway.md
       - MinIO: user-guide/components/minio.md
+    - user-guide/self-monitoring.md
+    - user-guide/nodeselector.md
     - Multitenancy: user-guide/multitenancy.md
     - Storage: user-guide/storage.md
     - Troubleshooting: user-guide/troubleshooting.md
+  - Operations:
+    - cli-reference.md
+    - Troubleshooting:
+      - troubleshooting/consul-startup-issues.md
+    - Runbooks:
+      - runbooks/consul-cluster-recovery.md
   - Developer Guide:
     - developer-guide/index.md
     - Architecture: developer-guide/architecture.md

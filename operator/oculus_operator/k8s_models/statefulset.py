@@ -44,6 +44,11 @@ class StatefulSetSpec(BaseModel):
     namespace: str = Field(..., description="Namespace")
     replicas: int = Field(default=1, ge=0, description="Number of replicas")
     service_name: str = Field(..., alias="serviceName", description="Headless service name")
+    pod_management_policy: Optional[str] = Field(
+        None,
+        alias="podManagementPolicy",
+        description="Pod management policy (OrderedReady or Parallel)"
+    )
     selector: Dict[str, str] = Field(..., description="Label selector")
     template: PodTemplateSpec = Field(..., description="Pod template")
     labels: Dict[str, str] = Field(

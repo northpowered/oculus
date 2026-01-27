@@ -20,6 +20,9 @@ metadata:
   name: oculus-local
 spec:
   namespace: oculus-01
+  # Global nodeSelector - applies to all components
+  nodeSelector:
+    node-role.kubernetes.io/worker: worker
   multitenancy:
     enabled: true
     tenantHeader: X-Scope-OrgID
@@ -98,6 +101,8 @@ spec:
   gateway:
     enabled: true
     replicas: 2
+    service:
+      type: ClusterIP  # Use ClusterIP instead of LoadBalancer to avoid port conflicts
     ingress:
       enabled: true
       host: oculus.localhost

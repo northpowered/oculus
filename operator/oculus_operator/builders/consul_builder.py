@@ -212,6 +212,13 @@ class ConsulBuilder(BaseComponentBuilder):
             resources=resources,
             image_pull_policy="IfNotPresent",
             probes=ProbeConfig(
+                startup=ProbeSpec(
+                    http_get=HTTPGetAction(path="/v1/status/leader", port=CONSUL_PORTS.http),
+                    initial_delay_seconds=5,
+                    period_seconds=10,
+                    timeout_seconds=5,
+                    failure_threshold=30,  # 30 * 10s = 5 minutes max for initial startup
+                ),
                 liveness=ProbeSpec(
                     http_get=HTTPGetAction(path="/v1/status/leader", port=CONSUL_PORTS.http),
                     initial_delay_seconds=30,
@@ -250,6 +257,12 @@ class ConsulBuilder(BaseComponentBuilder):
                 # data volume now comes from PVC
             ],
             labels=labels,
+            annotations={
+                "prometheus.io/scrape": "true",
+                "prometheus.io/port": str(CONSUL_PORTS.http),
+                "prometheus.io/path": "/v1/agent/metrics?format=prometheus",
+            },
+            node_selector=self._get_node_selector(spec),
         )
 
         # Add PersistentVolumeClaim for data persistence
@@ -267,6 +280,7 @@ class ConsulBuilder(BaseComponentBuilder):
             namespace=namespace,
             replicas=replicas,
             service_name=f"{self.component_name}-headless",
+            pod_management_policy="OrderedReady",
             selector=selector,
             template=pod_template,
             volume_claim_templates=volume_claim_templates,

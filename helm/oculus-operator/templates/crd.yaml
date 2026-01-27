@@ -22,6 +22,11 @@ spec:
                   type: boolean
                   default: true
                   description: "Use dynamic manifest generation (default: true). If false, uses legacy static manifest approach."
+                nodeSelector:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: "Global nodeSelector for all components (can be overridden per-component)"
                 multitenancy:
                   type: object
                   properties:
@@ -148,6 +153,11 @@ spec:
                           minimum: 1
                           maximum: 100
                           description: "Target memory utilization percentage"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
                 loki:
                   type: object
                   properties:
@@ -205,6 +215,11 @@ spec:
                           type: integer
                           minimum: 1
                           maximum: 100
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
                 tempo:
                   type: object
                   properties:
@@ -262,6 +277,11 @@ spec:
                           type: integer
                           minimum: 1
                           maximum: 100
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
                 grafana:
                   type: object
                   properties:
@@ -401,6 +421,11 @@ spec:
                           additionalProperties:
                             type: string
                           description: "Additional labels for Ingress resource"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
                 gateway:
                   type: object
                   description: "Gateway configuration for external access to Oculus cluster"
@@ -663,6 +688,11 @@ spec:
                           type: string
                           default: "3s"
                           description: "Health check timeout"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
                 consul:
                   type: object
                   properties:
@@ -720,6 +750,11 @@ spec:
                           type: integer
                           minimum: 1
                           maximum: 100
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
                 minio:
                   type: object
                   properties:
@@ -803,6 +838,11 @@ spec:
                       type: boolean
                       default: true
                       description: "Automatically create S3 buckets for enabled components (Mimir, Loki, Tempo)"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
                 selfMonitoring:
                   type: object
                   description: "Self-monitoring configuration for automatic observability of Oculus components using Grafana Alloy"
@@ -876,6 +916,11 @@ spec:
                               type: string
                               default: "512Mi"
                               description: "Memory limit"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
             status:
               type: object
               properties:

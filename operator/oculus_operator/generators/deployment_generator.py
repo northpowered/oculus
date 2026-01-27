@@ -107,6 +107,7 @@ class DeploymentGenerator(BaseGenerator):
             volumes=volumes,
             security_context=security_context,
             service_account_name=template.service_account_name,
+            node_selector=template.node_selector,
         )
 
         return client.V1PodTemplateSpec(metadata=pod_metadata, spec=pod_spec)

@@ -248,6 +248,12 @@ serve_from_sub_path = true
                 VolumeSpec(name="storage", empty_dir=EmptyDirVolumeSource()),
             ],
             labels=labels,
+            annotations={
+                "prometheus.io/scrape": "true",
+                "prometheus.io/port": str(GRAFANA_PORTS.http),
+                "prometheus.io/path": "/metrics",
+            },
+            node_selector=self._get_node_selector(spec),
         )
 
         deployment_spec = DeploymentSpec(

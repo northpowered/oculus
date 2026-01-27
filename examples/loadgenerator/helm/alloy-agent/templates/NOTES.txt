@@ -1,0 +1,27 @@
+Grafana Alloy Agent has been deployed!
+
+The agent is configured to:
+- Collect metrics from pods with prometheus.io/scrape=true annotation in {{ include "alloy-agent.targetNamespace" . }} namespace
+- Collect logs from all pods in {{ include "alloy-agent.targetNamespace" . }} namespace
+- Receive OTLP traces on ports 4317 (gRPC) and 4318 (HTTP)
+- Send all telemetry to Oculus Gateway at {{ .Values.config.gateway.url }}
+- Use tenant: {{ .Values.config.gateway.tenant }}
+
+1. Check the Alloy agent status:
+  kubectl --namespace {{ .Release.Namespace }} get pods -l "app.kubernetes.io/name={{ include "alloy-agent.name" . }}"
+
+2. View the Alloy agent logs:
+  export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "alloy-agent.name" . }},app.kubernetes.io/instance={{ .Release.Name }}" -o jsonpath="{.items[0].metadata.name}")
+  kubectl --namespace {{ .Release.Namespace }} logs -f $POD_NAME
+
+3. Access the Alloy UI:
+  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 12345:12345
+  Open http://localhost:12345 in your browser
+
+4. Test OTLP endpoint:
+  The OTLP receiver is available at:
+  - gRPC: {{ include "alloy-agent.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:4317
+  - HTTP: {{ include "alloy-agent.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:4318
+
+Telemetry Data Flow:
+  Load Generator → Alloy Agent → Oculus Gateway ({{ .Values.config.gateway.url }}) → Mimir/Loki/Tempo

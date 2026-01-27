@@ -37,6 +37,11 @@ class PodTemplateSpec(BaseModel):
         None,
         description="Pod annotations"
     )
+    node_selector: Optional[Dict[str, str]] = Field(
+        None,
+        alias="nodeSelector",
+        description="NodeSelector for pod placement"
+    )
 
 
 class DeploymentSpec(BaseModel):

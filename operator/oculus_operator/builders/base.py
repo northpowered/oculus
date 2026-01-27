@@ -101,8 +101,7 @@ class BaseComponentBuilder(ABC):
         elif self.component_name == 'gateway':
             return spec.gateway
         elif self.component_name == 'consul':
-            # Consul doesn't have a direct config, use minio as fallback
-            return spec.minio if spec.minio else None
+            return spec.consul
         elif self.component_name == 'minio':
             return spec.minio
         return None
@@ -145,6 +144,30 @@ class BaseComponentBuilder(ABC):
         if component_config:
             return component_config.replicas
         return 3  # Default
+
+    def _get_node_selector(self, spec: OculusSpec) -> Optional[Dict[str, str]]:
+        """
+        Get nodeSelector for this component with merge logic.
+        Per-component nodeSelector overrides global nodeSelector.
+        
+        Args:
+            spec: OculusSpec
+        
+        Returns:
+            Merged nodeSelector dict or None if neither is set
+        """
+        component_config = self._get_component_config(spec)
+        
+        # Start with global nodeSelector if present
+        node_selector = {}
+        if spec.node_selector:
+            node_selector.update(spec.node_selector)
+        
+        # Override with component-specific nodeSelector if present
+        if component_config and hasattr(component_config, 'node_selector') and component_config.node_selector:
+            node_selector.update(component_config.node_selector)
+        
+        return node_selector if node_selector else None
 
     def get_oculus_labels(self, microservice: Optional[str] = None) -> Dict[str, str]:
         """

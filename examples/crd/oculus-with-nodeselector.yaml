@@ -1,0 +1,114 @@
+apiVersion: oculus.io/v1alpha1
+kind: OculusPlatform
+metadata:
+  name: oculus-platform
+  namespace: default
+spec:
+  # Namespace for all Oculus components
+  namespace: oculus-test
+  
+  # Global nodeSelector - applies to all components by default
+  nodeSelector:
+    workload-type: observability
+    zone: us-east-1a
+  
+  # Storage configuration
+  storage:
+    backend: s3
+    s3:
+      endpoint: "http://minio.oculus-test.svc.cluster.local:9000"
+      region: "us-east-1"
+      bucketName: "oculus-data"
+      forcePathStyle: true
+      accessKeyId: "minioadmin"
+      secretAccessKey: "minioadmin"
+  
+  # Component configurations
+  mimir:
+    enabled: true
+    replicas: 3
+    version: "2.15.0"
+    # Per-component override - Mimir uses different node selector
+    nodeSelector:
+      workload-type: metrics
+      node.kubernetes.io/instance-type: m5.xlarge
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2000m"
+        memory: "4Gi"
+  
+  loki:
+    enabled: true
+    replicas: 3
+    version: "2.9.0"
+    # Uses global nodeSelector (workload-type: observability, zone: us-east-1a)
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2000m"
+        memory: "4Gi"
+  
+  tempo:
+    enabled: true
+    replicas: 3
+    version: "2.3.0"
+    # Per-component override - Tempo uses high-memory nodes
+    nodeSelector:
+      workload-type: traces
+      memory-optimized: "true"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "2Gi"
+      limits:
+        cpu: "2000m"
+        memory: "8Gi"
+  
+  grafana:
+    enabled: true
+    replicas: 2
+    version: "10.2.0"
+    # Uses global nodeSelector
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+  
+  gateway:
+    enabled: true
+    replicas: 2
+    version: "3.0"
+    # Uses global nodeSelector
+  
+  minio:
+    enabled: true
+    replicas: 1
+    version: "RELEASE.2024-01-16T16-07-38Z"
+    # Per-component override - MinIO uses storage nodes
+    nodeSelector:
+      storage-tier: fast
+      disk-type: ssd
+    persistence:
+      enabled: true
+      size: "50Gi"
+      storageClass: "fast-ssd"
+      accessModes:
+        - ReadWriteOnce
+  
+  consul:
+    enabled: true
+    replicas: 3
+    version: "1.20.1"
+    # Uses global nodeSelector
+  
+  selfMonitoring:
+    enabled: true
+    # Uses global nodeSelector

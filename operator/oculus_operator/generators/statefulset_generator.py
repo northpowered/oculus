@@ -61,6 +61,7 @@ class StatefulSetGenerator(BaseGenerator):
                 selector=selector,
                 template=pod_template,
                 volume_claim_templates=volume_claim_templates,
+                pod_management_policy=spec.pod_management_policy,
             )
 
             # Create statefulset

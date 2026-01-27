@@ -178,6 +178,26 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
         - /loki/api/v1/* -> Loki (Loki API)
         - /api/* -> Tempo (Tempo API)
         """
+        # #region agent log
+        import json
+        debug_log = {
+            "location": "gateway_config.py:168",
+            "message": "Building routers - entry point",
+            "data": {
+                "loki_enabled": self._should_enable_component(spec, 'loki'),
+                "mimir_enabled": self._should_enable_component(spec, 'mimir'),
+                "tempo_enabled": self._should_enable_component(spec, 'tempo')
+            },
+            "timestamp": __import__('time').time() * 1000,
+            "sessionId": "debug-session",
+            "hypothesisId": "H1"
+        }
+        try:
+            with open('/Users/northpowered/projects/oculus/.cursor/debug.log', 'a') as f:
+                f.write(json.dumps(debug_log) + '\n')
+        except: pass
+        # #endregion
+        
         routers = {}
 
         # Build middleware list
@@ -268,16 +288,49 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
                 "priority": 10
             }
 
-            # Native Loki API routes for Grafana datasource
+            # #region agent log
+            # Debug log: Adding loki-native-push router
+            import json
+            debug_log = {
+                "location": "gateway_config.py:275",
+                "message": "Building Loki routers",
+                "data": {
+                    "adding_native_push": True,
+                    "push_service": "loki-distributor",
+                    "push_priority": 5,
+                    "query_service": "loki-querier",
+                    "query_priority": 1
+                },
+                "timestamp": __import__('time').time() * 1000,
+                "sessionId": "debug-session",
+                "hypothesisId": "H3"
+            }
+            try:
+                with open('/Users/northpowered/projects/oculus/.cursor/debug.log', 'a') as f:
+                    f.write(json.dumps(debug_log) + '\n')
+            except: pass
+            # #endregion
+            
+            # Native Loki API write endpoint - must have HIGHER priority than catch-all
+            # This ensures /loki/api/v1/push goes to distributor, not querier
+            routers["loki-native-push"] = {
+                "rule": "PathPrefix(`/loki/api/v1/push`)",
+                "service": "loki-distributor",
+                "entryPoints": ["web", "websecure"],
+                "middlewares": middlewares,
+                "priority": 5  # Higher than catch-all (1), lower than unified routes (10)
+            }
+            
+            # Native Loki API routes for Grafana datasource (reads only)
             # These have LOWEST priority (1) to avoid conflicts
             # Grafana Loki datasource hardcodes /loki/api/v1/* paths
-            # Note: Using loki-querier due to missing query-scheduler
+            # Note: Using loki-querier for query operations
             routers["loki-native"] = {
                 "rule": "PathPrefix(`/loki/api/v1/`)",
                 "service": "loki-querier",
                 "entryPoints": ["web", "websecure"],
                 "middlewares": middlewares,
-                "priority": 1  # LOWEST priority
+                "priority": 1  # LOWEST priority - catches remaining /loki/* requests
             }
 
         # =================================================================
@@ -328,6 +381,26 @@ class TraefikDynamicConfigTemplate(ConfigTemplate):
                 "priority": 100  # Highest priority
             }
 
+        # #region agent log
+        import json
+        debug_log = {
+            "location": "gateway_config.py:331",
+            "message": "Routers built - returning",
+            "data": {
+                "router_count": len(routers),
+                "router_names": list(routers.keys()),
+                "loki_routers": [k for k in routers.keys() if 'loki' in k or 'logs' in k]
+            },
+            "timestamp": __import__('time').time() * 1000,
+            "sessionId": "debug-session",
+            "hypothesisId": "H1"
+        }
+        try:
+            with open('/Users/northpowered/projects/oculus/.cursor/debug.log', 'a') as f:
+                f.write(json.dumps(debug_log) + '\n')
+        except: pass
+        # #endregion
+        
         return routers
 
     def _build_services(self, namespace: str, spec: OculusSpec) -> Dict[str, Any]:

@@ -230,6 +230,7 @@ class GatewayBuilder(BaseComponentBuilder):
             security_context=PodSecurityContext(run_as_non_root=True, run_as_user=65532),
             volumes=volumes,
             labels=labels,
+            node_selector=self._get_node_selector(spec),
         )
 
         deployment_spec = DeploymentSpec(

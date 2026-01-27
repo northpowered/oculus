@@ -430,6 +430,7 @@ class AlloyBuilder(BaseComponentBuilder):
                     empty_dir=EmptyDirVolumeSource(),
                 ),
             ],
+            node_selector=self._get_node_selector(spec),
         )
 
         # Build deployment spec

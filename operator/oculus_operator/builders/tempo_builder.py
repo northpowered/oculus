@@ -170,15 +170,42 @@ class TempoBuilder(BaseComponentBuilder):
         spec = ConfigMapSpec(name=name, namespace=namespace, labels=labels, data={"tempo.yaml": config_yaml})
         return self.configmap_gen.generate(spec)
 
+    def _create_consul_wait_init_container(self, namespace: str) -> ContainerSpec:
+        """Create init container that waits for Consul cluster to be ready."""
+        return ContainerSpec(
+            name="wait-for-consul",
+            image="curlimages/curl:latest",
+            command=["sh", "-c"],
+            args=[
+                f"""
+                echo "Waiting for Consul cluster to be ready..."
+                until curl -sf http://consul.{namespace}.svc.cluster.local:8500/v1/status/leader | grep -v '""'; do
+                  echo "Consul leader not ready yet, waiting..."
+                  sleep 5
+                done
+                echo "Consul cluster is ready!"
+                """
+            ],
+            image_pull_policy="IfNotPresent",
+        )
+
     def _build_deployment(self, namespace: str, name: str, labels: Dict[str, str], selector: Dict[str, str], microservice: str, spec: OculusSpec, replicas: int) -> Any:
         """Build a Deployment."""
         container = self._create_container(microservice, spec)
+        init_containers = [self._create_consul_wait_init_container(namespace)]
         pod_template = PodTemplateSpec(
+            init_containers=init_containers,
             containers=[container],
             service_account_name=self.component_name,
             security_context=PodSecurityContext(fs_group=10001, run_as_user=10001),
             volumes=[VolumeSpec(name="config", config_map=ConfigMapVolumeSource(name=f"{self.component_name}-{microservice}-config"))],
             labels=labels,
+            annotations={
+                "prometheus.io/scrape": "true",
+                "prometheus.io/port": str(TEMPO_PORTS.http),
+                "prometheus.io/path": "/metrics",
+            },
+            node_selector=self._get_node_selector(spec),
         )
         deployment_spec = DeploymentSpec(name=name, namespace=namespace, replicas=replicas, selector=selector, template=pod_template, labels=labels)
         return self.deployment_gen.generate(deployment_spec)
@@ -186,12 +213,20 @@ class TempoBuilder(BaseComponentBuilder):
     def _build_statefulset(self, namespace: str, name: str, labels: Dict[str, str], selector: Dict[str, str], microservice: str, spec: OculusSpec, replicas: int) -> Any:
         """Build a StatefulSet."""
         container = self._create_container(microservice, spec)
+        init_containers = [self._create_consul_wait_init_container(namespace)]
         pod_template = PodTemplateSpec(
+            init_containers=init_containers,
             containers=[container],
             service_account_name=self.component_name,
             security_context=PodSecurityContext(fs_group=10001, run_as_user=10001),
             volumes=[VolumeSpec(name="config", config_map=ConfigMapVolumeSource(name=f"{self.component_name}-{microservice}-config"))],
             labels=labels,
+            annotations={
+                "prometheus.io/scrape": "true",
+                "prometheus.io/port": str(TEMPO_PORTS.http),
+                "prometheus.io/path": "/metrics",
+            },
+            node_selector=self._get_node_selector(spec),
         )
         statefulset_spec = StatefulSetSpec(name=name, namespace=namespace, replicas=replicas, service_name=f"{name}-headless", selector=selector, template=pod_template, labels=labels)
         return self.statefulset_gen.generate(statefulset_spec)

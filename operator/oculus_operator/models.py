@@ -154,6 +154,11 @@ class ComponentConfig(BaseModel):
     hpa: Optional[HPASpec] = Field(
         None, description="Horizontal Pod Autoscaler configuration"
     )
+    node_selector: Optional[Dict[str, str]] = Field(
+        None,
+        alias="nodeSelector",
+        description="NodeSelector for component pod placement (overrides global)"
+    )
 
 
 class MinIOConfig(ComponentConfig):
@@ -608,6 +613,11 @@ class OculusSpec(BaseModel):
     )
     storage: Optional[StorageConfig] = Field(
         None, description="Storage configuration (required for production use)"
+    )
+    node_selector: Optional[Dict[str, str]] = Field(
+        None,
+        alias="nodeSelector",
+        description="Global nodeSelector for all components (can be overridden per-component)"
     )
 
     # Component configurations

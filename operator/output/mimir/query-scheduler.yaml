@@ -1,9 +1,0 @@
-target: query-scheduler
-server:
-  http_listen_port: 8080
-  grpc_listen_port: 9095
-  log_level: info
-activity_tracker:
-  filepath: /tmp/metrics-activity.log
-  max_entries: 1024
-multitenancy_enabled: true

@@ -75,6 +75,28 @@ class ConsulPerformanceConfig(BaseConfig):
     raft_multiplier: int = Field(default=1, ge=1, le=10)
 
 
+class ConsulAutopilotConfig(BaseConfig):
+    """Consul Autopilot configuration for cluster stability."""
+
+    cleanup_dead_servers: bool = Field(
+        default=True,
+        description="Automatically remove dead servers from cluster"
+    )
+    last_contact_threshold: str = Field(
+        default="200ms",
+        description="Max time without leader contact before server unhealthy"
+    )
+    max_trailing_logs: int = Field(
+        default=250,
+        ge=0,
+        description="Max log entries a server can trail before unhealthy"
+    )
+    server_stabilization_time: str = Field(
+        default="10s",
+        description="Min time a server must be stable before promotion"
+    )
+
+
 class ConsulServerConfig(BaseConfig):
     """Complete Consul server configuration."""
 
@@ -107,11 +129,16 @@ class ConsulServerConfig(BaseConfig):
     acl: ConsulACLConfig = Field(default_factory=ConsulACLConfig)
     telemetry: Optional[ConsulTelemetryConfig] = Field(default=None)
     performance: Optional[ConsulPerformanceConfig] = Field(default=None)
+    autopilot: Optional[ConsulAutopilotConfig] = Field(default=None)
 
     # Additional settings
     leave_on_terminate: bool = Field(default=False)
     skip_leave_on_interrupt: bool = Field(default=True)
     rejoin_after_leave: bool = Field(default=True)
+    server_rejoin_age_max: str = Field(
+        default="720h",  # 30 days instead of default 7 days (168h)
+        description="Maximum age for stale server to rejoin cluster"
+    )
 
     @field_validator("bootstrap_expect")
     @classmethod
@@ -156,6 +183,7 @@ class ConsulServerConfig(BaseConfig):
         datacenter: str = "oculus",
         acl_enabled: bool = False,
         enable_telemetry: bool = True,
+        enable_autopilot: bool = True,
     ) -> "ConsulServerConfig":
         """Create config from OculusSpec parameters.
         
@@ -165,6 +193,7 @@ class ConsulServerConfig(BaseConfig):
             datacenter: Consul datacenter name
             acl_enabled: Enable ACL
             enable_telemetry: Enable Prometheus telemetry
+            enable_autopilot: Enable Autopilot for cluster stability
         """
         # Build retry_join list using headless service DNS
         retry_join = [
@@ -178,6 +207,16 @@ class ConsulServerConfig(BaseConfig):
             telemetry = ConsulTelemetryConfig(
                 prometheus_retention_time="60s",
                 disable_hostname=True,
+            )
+
+        # Build autopilot config
+        autopilot = None
+        if enable_autopilot:
+            autopilot = ConsulAutopilotConfig(
+                cleanup_dead_servers=True,
+                last_contact_threshold="200ms",
+                max_trailing_logs=250,
+                server_stabilization_time="10s",
             )
 
         return cls(
@@ -195,5 +234,7 @@ class ConsulServerConfig(BaseConfig):
             ports=ConsulPortsConfig(),
             acl=ConsulACLConfig(enabled=acl_enabled),
             telemetry=telemetry,
+            autopilot=autopilot,
+            server_rejoin_age_max="720h",
         )
 
