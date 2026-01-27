@@ -1,0 +1,30 @@
+---
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-no-monitoring
+  namespace: oculus-system
+spec:
+  namespace: oculus
+  
+  storage:
+    s3:
+      endpoint: "http://minio:9000"
+  
+  mimir:
+    enabled: true
+  
+  loki:
+    enabled: true
+  
+  grafana:
+    enabled: true
+  
+  gateway:
+    enabled: true
+  
+  # Self-monitoring completely disabled
+  # Use this if you have external monitoring or want to minimize resource usage
+  selfMonitoring:
+    enabled: false
+

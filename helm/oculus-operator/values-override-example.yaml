@@ -1,0 +1,48 @@
+# Example values override for custom configuration
+# Usage: helm install oculus-operator ./helm/oculus-operator -f values-override.yaml
+
+# Image configuration
+image:
+  repository: northpowered/oculus-operator
+  tag: "0.2.0"
+  pullPolicy: IfNotPresent
+
+# CLI configuration - uses structured approach
+cli:
+  # Command to run (run|cli)
+  command: run
+  
+  # CLI flags for the run command
+  flags:
+    logLevel: DEBUG
+    metricsPort: 8080
+  
+  # Use CLI flags (true) or environment variables (false)
+  useCLIFlags: true
+
+# Alternative: Direct args override for complete control
+# Uncomment to bypass CLI configuration and specify args directly
+# args:
+#   - run
+#   - --log-level
+#   - DEBUG
+#   - --metrics-port
+#   - "8080"
+
+# Increase resources for production
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+# Metrics configuration (must match CLI flag if using CLI flags)
+metrics:
+  port: 8080
+  enabled: true
+
+# Logging level (used if cli.useCLIFlags is false)
+logLevel: DEBUG
+

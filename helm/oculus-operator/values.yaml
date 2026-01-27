@@ -1,0 +1,72 @@
+# Operator image configuration
+image:
+  repository: northpowered/oculus-operator
+  tag: latest
+  pullPolicy: Always
+
+# Replica count (typically 1 for operators)
+replicaCount: 1
+
+# Command override (optional - uses Dockerfile ENTRYPOINT if not set)
+# Uncomment to override the default command
+# command:
+#   - uv
+#   - run
+#   - python
+#   - -m
+#   - oculus_operator.main
+
+# CLI configuration
+# The operator uses a Typer-based CLI with the following structure:
+# - run: Start the operator (default)
+# - cli: Access CLI tools (config-generator, etc.)
+cli:
+  # Subcommand to run (run|cli)
+  command: run
+  
+  # Additional CLI flags for the run command
+  # These are appended after the command
+  flags:
+    # Log level: DEBUG, INFO, WARNING, ERROR
+    logLevel: INFO
+    # Metrics server port
+    metricsPort: 9090
+  
+  # Enable CLI flags (if false, uses environment variables instead)
+  # CLI flags take precedence over environment variables
+  useCLIFlags: true
+
+# Legacy: Direct args override (for advanced use cases)
+# If specified, this completely overrides the CLI configuration above
+# args:
+#   - run
+#   - --log-level
+#   - DEBUG
+
+# Logging configuration (used if cli.useCLIFlags is false)
+logLevel: INFO
+
+# Metrics configuration
+metrics:
+  port: 9090
+  enabled: true
+
+# Resource limits
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Webhook configuration
+webhook:
+  port: 9443
+  certSecretName: oculus-operator-webhook-certs
+
+# Service account
+serviceAccount:
+  create: true
+  name: oculus-operator
+

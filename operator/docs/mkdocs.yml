@@ -1,0 +1,192 @@
+site_name: Oculus Operator Documentation
+site_url: https://oculus.io/docs/
+site_author: Oculus Team
+site_description: Documentation for the Oculus Kubernetes Operator
+
+repo_name: oculus/oculus-operator
+repo_url: https://github.com/oculus/oculus-operator
+edit_uri: edit/main/operator/docs/docs/
+
+copyright: Copyright &copy; 2024 Oculus Team
+
+theme:
+  name: material
+  custom_dir: overrides
+  language: en
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - toc.integrate
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Roboto
+    code: Roboto Mono
+  icon:
+    repo: fontawesome/brands/github
+    logo: material/eye
+
+plugins:
+  - search:
+      lang:
+        - en
+        - ru
+  - i18n:
+      docs_structure: folder
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: ru
+          name: Русский
+          build: true
+          nav_translations:
+            Home: Главная
+            User Guide: Руководство пользователя
+            Developer Guide: Руководство разработчика
+            API Reference: Справочник API
+            Operations: Эксплуатация
+            Installation: Установка
+            Quickstart: Быстрый старт
+            Configuration: Конфигурация
+            Components: Компоненты
+            Multitenancy: Мультитенантность
+            Storage: Хранилище
+            Troubleshooting: Устранение неполадок
+            Runbooks: Руководства по восстановлению
+            Architecture: Архитектура
+            Project Structure: Структура проекта
+            CRD Specification: Спецификация CRD
+            Extending: Расширение
+            Testing: Тестирование
+            Contributing: Участие в разработке
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/oculus/oculus-operator
+  version:
+    provider: mike
+  alternate:
+    - name: English
+      link: /
+      lang: en
+    - name: Русский
+      link: /ru/
+      lang: ru
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+nav:
+  - Home: index.md
+  - User Guide:
+    - user-guide/index.md
+    - Installation: user-guide/installation.md
+    - Quickstart: user-guide/quickstart.md
+    - Configuration: user-guide/configuration.md
+    - Components:
+      - user-guide/components/index.md
+      - Mimir: user-guide/components/mimir.md
+      - Loki: user-guide/components/loki.md
+      - Tempo: user-guide/components/tempo.md
+      - Grafana: user-guide/components/grafana.md
+      - Gateway: user-guide/components/gateway.md
+      - MinIO: user-guide/components/minio.md
+    - user-guide/self-monitoring.md
+    - user-guide/nodeselector.md
+    - Multitenancy: user-guide/multitenancy.md
+    - Storage: user-guide/storage.md
+    - Troubleshooting: user-guide/troubleshooting.md
+  - Operations:
+    - cli-reference.md
+    - Troubleshooting:
+      - troubleshooting/consul-startup-issues.md
+    - Runbooks:
+      - runbooks/consul-cluster-recovery.md
+  - Developer Guide:
+    - developer-guide/index.md
+    - Architecture: developer-guide/architecture.md
+    - Project Structure: developer-guide/project-structure.md
+    - CRD Specification: developer-guide/crd-specification.md
+    - Extending:
+      - developer-guide/extending/index.md
+      - Adding Components: developer-guide/extending/adding-components.md
+      - Custom Builders: developer-guide/extending/custom-builders.md
+      - Custom Renderers: developer-guide/extending/custom-renderers.md
+    - Testing: developer-guide/testing.md
+    - Contributing: developer-guide/contributing.md
+  - API Reference:
+    - api-reference/index.md
+    - OculusPlatform: api-reference/oculusplatform.md
+    - Tenant: api-reference/tenant.md
+

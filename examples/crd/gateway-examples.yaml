@@ -1,0 +1,416 @@
+---
+# Example 1: Minimal Gateway Configuration
+# Use this for development or testing environments
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-minimal
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: http://minio.oculus.svc.cluster.local:9000
+      bucketName: oculus-data
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+  gateway:
+    enabled: true
+    replicas: 2
+
+---
+# Example 2: Production Gateway with HPA
+# Production-ready setup with auto-scaling and optimized resources
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-production
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: s3.amazonaws.com
+      bucketName: oculus-prod-data
+      region: us-east-1
+  gateway:
+    enabled: true
+    replicas: 5
+    version: "3.0"
+    resources:
+      requests:
+        cpu: 1000m
+        memory: 1Gi
+      limits:
+        cpu: 4000m
+        memory: 2Gi
+    hpa:
+      enabled: true
+      minReplicas: 5
+      maxReplicas: 20
+      targetCpuUtilization: 60
+      targetMemoryUtilization: 70
+    ingress:
+      enabled: true
+      className: nginx
+      host: oculus.company.com
+      tls:
+        enabled: true
+        secretName: oculus-tls
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-prod
+        nginx.ingress.kubernetes.io/ssl-redirect: "true"
+        nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    service:
+      type: LoadBalancer
+      externalTrafficPolicy: Local
+      annotations:
+        service.beta.kubernetes.io/aws-load-balancer-type: nlb
+        service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+    routing:
+      enableCompression: true
+      enableAccessLog: true
+      timeouts:
+        read: 30s
+        write: 30s
+        idle: 120s
+
+---
+# Example 3: Gateway with mTLS
+# Secure setup with mutual TLS for agent authentication
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-mtls
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: s3.amazonaws.com
+      bucketName: oculus-secure-data
+      region: us-west-2
+  gateway:
+    enabled: true
+    replicas: 3
+    resources:
+      requests:
+        cpu: 1000m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 2Gi
+    mtls:
+      enabled: true
+      caSecretName: oculus-ca
+      serverCertSecretName: oculus-server-cert
+      clientAuth: RequireAndVerifyClientCert
+    ingress:
+      enabled: true
+      className: nginx
+      host: oculus-secure.company.com
+      tls:
+        enabled: true
+        secretName: oculus-secure-tls
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-prod
+    routing:
+      enableCompression: true
+      enableAccessLog: true
+    healthCheck:
+      enabled: true
+      path: /health
+      interval: 10s
+      timeout: 5s
+
+---
+# Example 4: Gateway with Rate Limiting and CORS
+# Setup with rate limiting to protect backends and CORS for web apps
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-with-limits
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: http://minio.oculus.svc.cluster.local:9000
+      bucketName: oculus-data
+  gateway:
+    enabled: true
+    replicas: 3
+    resources:
+      requests:
+        cpu: 500m
+        memory: 512Mi
+      limits:
+        cpu: 2000m
+        memory: 1Gi
+    routing:
+      enableCompression: true
+      enableAccessLog: true
+      rateLimit:
+        enabled: true
+        average: 1000
+        burst: 500
+        period: 1s
+      cors:
+        enabled: true
+        allowOrigins:
+          - https://grafana.company.com
+          - https://app.company.com
+        allowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        allowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Scope-OrgID
+          - X-Prometheus-Remote-Write-Version
+        allowCredentials: true
+        maxAge: 3600
+      timeouts:
+        read: 30s
+        write: 30s
+        idle: 120s
+
+---
+# Example 5: High-Traffic Gateway
+# Optimized for high-traffic environments with aggressive scaling
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-high-traffic
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: s3.amazonaws.com
+      bucketName: oculus-high-traffic
+      region: us-east-1
+  gateway:
+    enabled: true
+    replicas: 10
+    version: "3.0"
+    resources:
+      requests:
+        cpu: 2000m
+        memory: 2Gi
+      limits:
+        cpu: 8000m
+        memory: 4Gi
+    hpa:
+      enabled: true
+      minReplicas: 10
+      maxReplicas: 50
+      targetCpuUtilization: 60
+      targetMemoryUtilization: 70
+    routing:
+      enableCompression: true
+      enableAccessLog: false  # Disable for performance
+      rateLimit:
+        enabled: true
+        average: 5000
+        burst: 2500
+        period: 1s
+      timeouts:
+        read: 60s
+        write: 60s
+        idle: 300s
+    service:
+      type: LoadBalancer
+      externalTrafficPolicy: Local
+      annotations:
+        service.beta.kubernetes.io/aws-load-balancer-type: nlb
+        service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+    healthCheck:
+      enabled: true
+      path: /health
+      interval: 5s
+      timeout: 3s
+
+---
+# Example 6: Multi-Region Gateway with Ingress
+# Setup for multi-region deployment with external access
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-multi-region
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: s3.amazonaws.com
+      bucketName: oculus-multi-region
+      region: us-east-1
+  gateway:
+    enabled: true
+    replicas: 5
+    resources:
+      requests:
+        cpu: 1000m
+        memory: 1Gi
+      limits:
+        cpu: 4000m
+        memory: 2Gi
+    hpa:
+      enabled: true
+      minReplicas: 5
+      maxReplicas: 30
+      targetCpuUtilization: 70
+    ingress:
+      enabled: true
+      className: nginx
+      host: oculus-global.company.com
+      tls:
+        enabled: true
+        secretName: oculus-global-tls
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-prod
+        nginx.ingress.kubernetes.io/ssl-redirect: "true"
+        nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+        nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+        nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+    routing:
+      enableCompression: true
+      enableAccessLog: true
+      cors:
+        enabled: true
+        allowOrigins:
+          - https://*.company.com
+        allowMethods:
+          - GET
+          - POST
+        allowHeaders:
+          - "*"
+        allowCredentials: true
+      timeouts:
+        read: 60s
+        write: 60s
+        idle: 180s
+
+---
+# Example 7: Development Gateway with Debug Settings
+# Optimized for development with enhanced logging
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-dev
+  namespace: oculus-dev
+spec:
+  storage:
+    s3:
+      endpoint: http://minio.oculus-dev.svc.cluster.local:9000
+      bucketName: oculus-dev
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+  gateway:
+    enabled: true
+    replicas: 1
+    resources:
+      requests:
+        cpu: 250m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 512Mi
+    routing:
+      enableCompression: false  # Disable for easier debugging
+      enableAccessLog: true     # Enable detailed logging
+      cors:
+        enabled: true
+        allowOrigins:
+          - "*"  # Allow all origins in dev
+        allowMethods:
+          - "*"
+        allowHeaders:
+          - "*"
+    service:
+      type: ClusterIP  # Internal only for dev
+
+---
+# Example 8: Enterprise Gateway with Full Security
+# Complete security stack: mTLS, rate limiting, strict CORS
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-enterprise
+  namespace: oculus
+spec:
+  storage:
+    s3:
+      endpoint: s3.amazonaws.com
+      bucketName: oculus-enterprise
+      region: us-east-1
+  gateway:
+    enabled: true
+    replicas: 7
+    version: "3.0"
+    resources:
+      requests:
+        cpu: 2000m
+        memory: 2Gi
+      limits:
+        cpu: 6000m
+        memory: 4Gi
+    hpa:
+      enabled: true
+      minReplicas: 7
+      maxReplicas: 30
+      targetCpuUtilization: 60
+      targetMemoryUtilization: 70
+    mtls:
+      enabled: true
+      caSecretName: oculus-enterprise-ca
+      serverCertSecretName: oculus-enterprise-server-cert
+      clientAuth: RequireAndVerifyClientCert
+    ingress:
+      enabled: true
+      className: nginx
+      host: oculus.enterprise.com
+      tls:
+        enabled: true
+        secretName: oculus-enterprise-tls
+      annotations:
+        cert-manager.io/cluster-issuer: enterprise-ca
+        nginx.ingress.kubernetes.io/ssl-redirect: "true"
+        nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+        nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    routing:
+      enableCompression: true
+      enableAccessLog: true
+      rateLimit:
+        enabled: true
+        average: 2000
+        burst: 1000
+        period: 1s
+      cors:
+        enabled: true
+        allowOrigins:
+          - https://grafana.enterprise.com
+          - https://dashboard.enterprise.com
+        allowMethods:
+          - GET
+          - POST
+        allowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Scope-OrgID
+        allowCredentials: true
+        maxAge: 3600
+      timeouts:
+        read: 45s
+        write: 45s
+        idle: 180s
+    service:
+      type: LoadBalancer
+      externalTrafficPolicy: Local
+      annotations:
+        service.beta.kubernetes.io/aws-load-balancer-type: nlb
+        service.beta.kubernetes.io/aws-load-balancer-ssl-cert: arn:aws:acm:us-east-1:123456789:certificate/xxx
+        service.beta.kubernetes.io/aws-load-balancer-backend-protocol: ssl
+    healthCheck:
+      enabled: true
+      path: /health
+      interval: 10s
+      timeout: 5s
+

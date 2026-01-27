@@ -1,0 +1,1007 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: oculusplatforms.oculus.io
+spec:
+  group: oculus.io
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                namespace:
+                  type: string
+                  default: oculus
+                useDynamicGeneration:
+                  type: boolean
+                  default: true
+                  description: "Use dynamic manifest generation (default: true). If false, uses legacy static manifest approach."
+                nodeSelector:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: "Global nodeSelector for all components (can be overridden per-component)"
+                multitenancy:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    tenantHeader:
+                      type: string
+                      default: X-Scope-OrgID
+                    defaultTenant:
+                      type: string
+                      default: default
+                    authEnabled:
+                      type: boolean
+                      default: true
+                storage:
+                  type: object
+                  required:
+                    - s3
+                  properties:
+                    backend:
+                      type: string
+                      default: s3
+                    s3:
+                      type: object
+                      required:
+                        - endpoint
+                      properties:
+                        endpoint:
+                          type: string
+                        region:
+                          type: string
+                          default: us-east-1
+                        bucketName:
+                          type: string
+                        accessKeyId:
+                          type: string
+                        secretAccessKey:
+                          type: string
+                        forcePathStyle:
+                          type: boolean
+                          default: false
+                        components:
+                          type: object
+                          description: "Per-component S3 configuration overrides"
+                          additionalProperties:
+                            type: object
+                            properties:
+                              bucket:
+                                type: string
+                                description: "Component-specific bucket name"
+                              endpoint:
+                                type: string
+                                description: "Component-specific S3 endpoint"
+                              region:
+                                type: string
+                                description: "Component-specific S3 region"
+                              forcePathStyle:
+                                type: boolean
+                                description: "Component-specific path style setting"
+                mimir:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                      default: 3
+                    version:
+                      type: string
+                      default: "2.15.0"
+                      description: "Mimir image version/tag"
+                    resources:
+                      type: object
+                      description: "Resource configuration for all Mimir microservices"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              description: "CPU request (e.g., '200m', '1')"
+                            memory:
+                              type: string
+                              description: "Memory request (e.g., '512Mi', '2Gi')"
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              description: "CPU limit (e.g., '1000m', '2')"
+                            memory:
+                              type: string
+                              description: "Memory limit (e.g., '2Gi', '4Gi')"
+                    hpa:
+                      type: object
+                      description: "Horizontal Pod Autoscaler configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                          description: "Enable HPA for Mimir microservices"
+                        minReplicas:
+                          type: integer
+                          minimum: 1
+                          default: 1
+                          description: "Minimum number of replicas"
+                        maxReplicas:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 10
+                          description: "Maximum number of replicas"
+                        targetCpuUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          description: "Target CPU utilization percentage"
+                        targetMemoryUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          description: "Target memory utilization percentage"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+                loki:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                      default: 3
+                    version:
+                      type: string
+                      default: "2.9.0"
+                      description: "Loki image version/tag"
+                    resources:
+                      type: object
+                      description: "Resource configuration for all Loki microservices"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                    hpa:
+                      type: object
+                      description: "Horizontal Pod Autoscaler configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                        minReplicas:
+                          type: integer
+                          minimum: 1
+                          default: 1
+                        maxReplicas:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 10
+                        targetCpuUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                        targetMemoryUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+                tempo:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                      default: 3
+                    version:
+                      type: string
+                      default: "2.3.0"
+                      description: "Tempo image version/tag"
+                    resources:
+                      type: object
+                      description: "Resource configuration for all Tempo microservices"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                    hpa:
+                      type: object
+                      description: "Horizontal Pod Autoscaler configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                        minReplicas:
+                          type: integer
+                          minimum: 1
+                          default: 1
+                        maxReplicas:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 10
+                        targetCpuUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                        targetMemoryUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+                grafana:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                      default: 2
+                    version:
+                      type: string
+                      default: "10.2.0"
+                      description: "Grafana image version/tag"
+                    resources:
+                      type: object
+                      description: "Resource configuration"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                    hpa:
+                      type: object
+                      description: "Horizontal Pod Autoscaler configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                        minReplicas:
+                          type: integer
+                          minimum: 1
+                          default: 1
+                        maxReplicas:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 10
+                        targetCpuUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                        targetMemoryUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                    database:
+                      type: object
+                      description: "Database configuration for Grafana"
+                      properties:
+                        type:
+                          type: string
+                          default: "sqlite3"
+                          enum: ["sqlite3", "mysql", "postgres"]
+                          description: "Database type"
+                        host:
+                          type: string
+                          description: "Database host"
+                        port:
+                          type: integer
+                          description: "Database port"
+                        name:
+                          type: string
+                          description: "Database name"
+                        user:
+                          type: string
+                          description: "Database user"
+                        password:
+                          type: string
+                          description: "Database password (not recommended, use secretName instead)"
+                        sslMode:
+                          type: string
+                          enum: ["disable", "require", "verify-ca", "verify-full"]
+                          description: "SSL mode for PostgreSQL connections"
+                        secretName:
+                          type: string
+                          description: "Name of the Kubernetes Secret containing database credentials"
+                        secretUserKey:
+                          type: string
+                          description: "Key in Secret for username"
+                        secretPasswordKey:
+                          type: string
+                          description: "Key in Secret for password"
+                    ingress:
+                      type: object
+                      description: "Ingress configuration for external Grafana access"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                          description: "Enable Ingress resource for Grafana"
+                        className:
+                          type: string
+                          default: "nginx"
+                          description: "Ingress class name (e.g., 'nginx', 'traefik')"
+                        host:
+                          type: string
+                          description: "Ingress host (e.g., 'grafana.oculus.example.com')"
+                        pathPrefix:
+                          type: string
+                          default: ""
+                          description: "Optional path prefix (e.g., '/grafana'). If set, Grafana will be configured to serve from subpath"
+                        pathType:
+                          type: string
+                          enum: ["Prefix", "Exact", "ImplementationSpecific"]
+                          default: "Prefix"
+                          description: "Path matching type for Kubernetes Ingress"
+                        tls:
+                          type: object
+                          description: "TLS configuration for Ingress"
+                          properties:
+                            enabled:
+                              type: boolean
+                              default: true
+                              description: "Enable TLS for Ingress"
+                            secretName:
+                              type: string
+                              description: "Name of secret containing TLS certificate"
+                        annotations:
+                          type: object
+                          additionalProperties:
+                            type: string
+                          description: "Additional annotations for Ingress resource (e.g., nginx rewrite rules)"
+                        labels:
+                          type: object
+                          additionalProperties:
+                            type: string
+                          description: "Additional labels for Ingress resource"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+                gateway:
+                  type: object
+                  description: "Gateway configuration for external access to Oculus cluster"
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                      description: "Enable gateway component"
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                      default: 3
+                      description: "Number of gateway replicas"
+                    version:
+                      type: string
+                      default: "3.0"
+                      description: "Traefik image version/tag"
+                    resources:
+                      type: object
+                      description: "Resource configuration for gateway pods"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              description: "CPU request (e.g., '200m', '1')"
+                              default: "200m"
+                            memory:
+                              type: string
+                              description: "Memory request (e.g., '256Mi', '1Gi')"
+                              default: "256Mi"
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              description: "CPU limit (e.g., '1000m', '2')"
+                              default: "1000m"
+                            memory:
+                              type: string
+                              description: "Memory limit (e.g., '512Mi', '2Gi')"
+                              default: "512Mi"
+                    hpa:
+                      type: object
+                      description: "Horizontal Pod Autoscaler configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                          description: "Enable HPA for gateway"
+                        minReplicas:
+                          type: integer
+                          minimum: 1
+                          default: 2
+                          description: "Minimum number of replicas"
+                        maxReplicas:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 10
+                          description: "Maximum number of replicas"
+                        targetCpuUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 70
+                          description: "Target CPU utilization percentage"
+                        targetMemoryUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 80
+                          description: "Target memory utilization percentage"
+                    ingress:
+                      type: object
+                      description: "Ingress configuration for external access"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: true
+                          description: "Enable Ingress resource"
+                        className:
+                          type: string
+                          default: "nginx"
+                          description: "Ingress class name (e.g., 'nginx', 'traefik')"
+                        host:
+                          type: string
+                          description: "Ingress host (e.g., 'gateway.oculus.example.com')"
+                        pathPrefix:
+                          type: string
+                          default: ""
+                          description: "Optional path prefix for the ingress (e.g., '/api', '/gateway')"
+                        pathType:
+                          type: string
+                          enum: ["Prefix", "Exact", "ImplementationSpecific"]
+                          default: "Prefix"
+                          description: "Path matching type for Kubernetes Ingress"
+                        tls:
+                          type: object
+                          description: "TLS configuration for Ingress"
+                          properties:
+                            enabled:
+                              type: boolean
+                              default: true
+                              description: "Enable TLS for Ingress"
+                            secretName:
+                              type: string
+                              description: "Name of secret containing TLS certificate"
+                        annotations:
+                          type: object
+                          additionalProperties:
+                            type: string
+                          description: "Additional annotations for Ingress resource"
+                        labels:
+                          type: object
+                          additionalProperties:
+                            type: string
+                          description: "Additional labels for Ingress resource"
+                    mtls:
+                      type: object
+                      description: "Mutual TLS configuration for agent authentication"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                          description: "Enable mTLS for agent connections"
+                        caSecretName:
+                          type: string
+                          description: "Name of secret containing CA certificate for client verification"
+                        serverCertSecretName:
+                          type: string
+                          description: "Name of secret containing server certificate and key"
+                        clientAuth:
+                          type: string
+                          enum:
+                            - "NoClientCert"
+                            - "RequestClientCert"
+                            - "RequireAnyClientCert"
+                            - "VerifyClientCertIfGiven"
+                            - "RequireAndVerifyClientCert"
+                          default: "RequireAndVerifyClientCert"
+                          description: "Client authentication mode for mTLS"
+                    routing:
+                      type: object
+                      description: "Routing and middleware configuration"
+                      properties:
+                        enableCompression:
+                          type: boolean
+                          default: true
+                          description: "Enable gzip compression for responses"
+                        enableAccessLog:
+                          type: boolean
+                          default: true
+                          description: "Enable access logging"
+                        enableMetrics:
+                          type: boolean
+                          default: true
+                          description: "Enable Prometheus metrics endpoint"
+                        rateLimit:
+                          type: object
+                          description: "Rate limiting configuration"
+                          properties:
+                            enabled:
+                              type: boolean
+                              default: false
+                              description: "Enable rate limiting"
+                            average:
+                              type: integer
+                              minimum: 1
+                              description: "Average number of requests per second"
+                            burst:
+                              type: integer
+                              minimum: 1
+                              description: "Maximum burst size"
+                            period:
+                              type: string
+                              default: "1s"
+                              description: "Time period for rate limiting (e.g., '1s', '1m')"
+                        cors:
+                          type: object
+                          description: "CORS configuration"
+                          properties:
+                            enabled:
+                              type: boolean
+                              default: false
+                              description: "Enable CORS"
+                            allowOrigins:
+                              type: array
+                              items:
+                                type: string
+                              description: "Allowed origins for CORS"
+                            allowMethods:
+                              type: array
+                              items:
+                                type: string
+                              default: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+                              description: "Allowed HTTP methods"
+                            allowHeaders:
+                              type: array
+                              items:
+                                type: string
+                              description: "Allowed headers"
+                        timeout:
+                          type: object
+                          description: "Timeout configuration"
+                          properties:
+                            read:
+                              type: string
+                              default: "60s"
+                              description: "Read timeout"
+                            write:
+                              type: string
+                              default: "60s"
+                              description: "Write timeout"
+                            idle:
+                              type: string
+                              default: "180s"
+                              description: "Idle timeout"
+                    service:
+                      type: object
+                      description: "Service configuration"
+                      properties:
+                        type:
+                          type: string
+                          enum: ["ClusterIP", "NodePort", "LoadBalancer"]
+                          default: "LoadBalancer"
+                          description: "Service type"
+                        annotations:
+                          type: object
+                          additionalProperties:
+                            type: string
+                          description: "Service annotations"
+                        loadBalancerIP:
+                          type: string
+                          description: "Specific LoadBalancer IP (if type is LoadBalancer)"
+                        externalTrafficPolicy:
+                          type: string
+                          enum: ["Cluster", "Local"]
+                          default: "Cluster"
+                          description: "External traffic policy"
+                    healthCheck:
+                      type: object
+                      description: "Backend health check configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: true
+                          description: "Enable backend health checks"
+                        path:
+                          type: string
+                          default: "/ready"
+                          description: "Health check path"
+                        interval:
+                          type: string
+                          default: "10s"
+                          description: "Health check interval"
+                        timeout:
+                          type: string
+                          default: "3s"
+                          description: "Health check timeout"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+                consul:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 5
+                      default: 3
+                    version:
+                      type: string
+                      default: "1.18.0"
+                      description: "Consul image version/tag"
+                    resources:
+                      type: object
+                      description: "Resource configuration"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                    hpa:
+                      type: object
+                      description: "Horizontal Pod Autoscaler configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                        minReplicas:
+                          type: integer
+                          minimum: 1
+                          default: 1
+                        maxReplicas:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 10
+                        targetCpuUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                        targetMemoryUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+                minio:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: false
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 5
+                      default: 1
+                    version:
+                      type: string
+                      default: "RELEASE.2024-01-16T16-07-38Z"
+                      description: "MinIO image version/tag"
+                    resources:
+                      type: object
+                      description: "Resource configuration"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                            memory:
+                              type: string
+                    hpa:
+                      type: object
+                      description: "Horizontal Pod Autoscaler configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                        minReplicas:
+                          type: integer
+                          minimum: 1
+                          default: 1
+                        maxReplicas:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                          default: 10
+                        targetCpuUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                        targetMemoryUtilization:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                    persistence:
+                      type: object
+                      description: "Persistent storage configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                          description: "Enable persistent storage for MinIO"
+                        size:
+                          type: string
+                          default: "10Gi"
+                          description: "Storage size per replica (e.g., '10Gi', '100Gi', '1Ti')"
+                        storageClass:
+                          type: string
+                          description: "Storage class name (uses cluster default if not specified)"
+                        accessModes:
+                          type: array
+                          items:
+                            type: string
+                            enum: ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"]
+                          default: ["ReadWriteOnce"]
+                          description: "Volume access modes"
+                    autoCreateBuckets:
+                      type: boolean
+                      default: true
+                      description: "Automatically create S3 buckets for enabled components (Mimir, Loki, Tempo)"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+                selfMonitoring:
+                  type: object
+                  description: "Self-monitoring configuration for automatic observability of Oculus components using Grafana Alloy"
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                      description: "Enable self-monitoring agent. When enabled, a Grafana Alloy agent is deployed to collect metrics and logs from all Oculus components in the namespace."
+                    version:
+                      type: string
+                      default: "1.4.0"
+                      description: "Grafana Alloy image version/tag"
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 3
+                      default: 1
+                      description: "Number of self-monitoring agent replicas"
+                    tenant:
+                      type: string
+                      default: "default"
+                      description: "Tenant ID used in X-Scope-OrgID header for multi-tenancy"
+                    logLevel:
+                      type: string
+                      enum: ["debug", "info", "warn", "error"]
+                      default: "info"
+                      description: "Logging level for the Alloy agent"
+                    scrapeInterval:
+                      type: string
+                      default: "30s"
+                      description: "Prometheus scrape interval for metrics collection (e.g., '30s', '1m')"
+                    metrics:
+                      type: object
+                      description: "Metrics collection configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: true
+                          description: "Enable Prometheus metrics collection from Oculus components"
+                    logs:
+                      type: object
+                      description: "Logs collection configuration"
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: true
+                          description: "Enable log collection from Oculus component pods"
+                    resources:
+                      type: object
+                      description: "Resource configuration for self-monitoring agent pods"
+                      properties:
+                        requests:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              default: "100m"
+                              description: "CPU request"
+                            memory:
+                              type: string
+                              default: "256Mi"
+                              description: "Memory request"
+                        limits:
+                          type: object
+                          properties:
+                            cpu:
+                              type: string
+                              default: "500m"
+                              description: "CPU limit"
+                            memory:
+                              type: string
+                              default: "512Mi"
+                              description: "Memory limit"
+                    nodeSelector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: "NodeSelector for component pod placement (overrides global)"
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                components:
+                  type: object
+                  additionalProperties:
+                    type: string
+                message:
+                  type: string
+                observedGeneration:
+                  type: integer
+      subresources:
+        status: {}
+  scope: Namespaced
+  names:
+    plural: oculusplatforms
+    singular: oculusplatform
+    kind: OculusPlatform
+    shortNames:
+      - oculus
+      - ocp
+
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: tenants.oculus.io
+spec:
+  group: oculus.io
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required:
+                - tenantId
+              properties:
+                tenantId:
+                  type: string
+                  pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
+                  maxLength: 63
+                description:
+                  type: string
+                limits:
+                  type: object
+                  additionalProperties: true
+                labels:
+                  type: object
+                  additionalProperties:
+                    type: string
+                annotations:
+                  type: object
+                  additionalProperties:
+                    type: string
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                createdAt:
+                  type: string
+                lastUpdated:
+                  type: string
+                message:
+                  type: string
+                observedGeneration:
+                  type: integer
+      subresources:
+        status: {}
+  scope: Namespaced
+  names:
+    plural: tenants
+    singular: tenant
+    kind: Tenant
+    shortNames:
+      - tnt
+

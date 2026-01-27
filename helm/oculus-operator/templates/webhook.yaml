@@ -1,0 +1,56 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: oculus-platform-validator.oculus.io
+  labels:
+    app: oculus-operator
+  annotations:
+    # Enable automatic CA injection from cert-manager Certificate
+    # This allows self-signed certificates to work properly
+    cert-manager.io/inject-ca-from: {{ .Release.Namespace }}/oculus-operator-webhook-certs
+webhooks:
+  - name: oculus-platform-validator.oculus.io
+    clientConfig:
+      service:
+        name: oculus-operator-webhook
+        namespace: {{ .Release.Namespace }}
+        path: "/validate-oculusplatforms"
+      caBundle: ""  # Will be populated by cert-manager or manually
+    rules:
+      - operations: ["CREATE", "UPDATE"]
+        apiGroups: ["oculus.io"]
+        apiVersions: ["v1"]
+        resources: ["oculusplatforms"]
+    admissionReviewVersions: ["v1", "v1beta1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: tenant-validator.oculus.io
+  labels:
+    app: oculus-operator
+  annotations:
+    # Enable automatic CA injection from cert-manager Certificate
+    # This allows self-signed certificates to work properly
+    cert-manager.io/inject-ca-from: {{ .Release.Namespace }}/oculus-operator-webhook-certs
+webhooks:
+  - name: tenant-validator.oculus.io
+    clientConfig:
+      service:
+        name: oculus-operator-webhook
+        namespace: {{ .Release.Namespace }}
+        path: "/validate-tenants"
+      caBundle: ""  # Will be populated by cert-manager or manually
+    rules:
+      - operations: ["CREATE", "UPDATE"]
+        apiGroups: ["oculus.io"]
+        apiVersions: ["v1"]
+        resources: ["tenants"]
+    admissionReviewVersions: ["v1", "v1beta1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+

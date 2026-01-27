@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oculus-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: oculus-operator
+spec:
+  replicas: {{ .Values.replicaCount | default 1 }}
+  selector:
+    matchLabels:
+      app: oculus-operator
+  template:
+    metadata:
+      labels:
+        app: oculus-operator
+      annotations:
+        now.local: {{now | toString | sha256sum}}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name | default "oculus-operator" }}
+      containers:
+      - name: operator
+        image: {{ .Values.image.repository }}:{{ .Values.image.tag | default "latest" }}
+        imagePullPolicy: {{ .Values.image.pullPolicy | default "Always" }}
+        {{- if .Values.command }}
+        command:
+          {{- toYaml .Values.command | nindent 10 }}
+        {{- end }}
+        {{- if .Values.args }}
+        {{- /* Direct args override - for advanced use cases */}}
+        args:
+          {{- toYaml .Values.args | nindent 10 }}
+        {{- else if .Values.cli }}
+        {{- /* Auto-generate args from CLI configuration */}}
+        args:
+          - {{ .Values.cli.command | default "run" }}
+          {{- if and (.Values.cli.useCLIFlags | default true) (.Values.cli.flags) }}
+          {{- if .Values.cli.flags.logLevel }}
+          - --log-level
+          - {{ .Values.cli.flags.logLevel }}
+          {{- end }}
+          {{- if .Values.cli.flags.metricsPort }}
+          - --metrics-port
+          - {{ .Values.cli.flags.metricsPort | quote }}
+          {{- end }}
+          {{- end }}
+        {{- end }}
+        resources:
+          requests:
+            cpu: {{ .Values.resources.requests.cpu | default "100m" }}
+            memory: {{ .Values.resources.requests.memory | default "128Mi" }}
+          limits:
+            cpu: {{ .Values.resources.limits.cpu | default "500m" }}
+            memory: {{ .Values.resources.limits.memory | default "512Mi" }}
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        - name: https-webhook
+          containerPort: {{ .Values.webhook.port | default 9443 }}
+          protocol: TCP
+        - name: metrics
+          containerPort: {{ .Values.metrics.port | default 9090 }}
+          protocol: TCP
+        env:
+        - name: KOPF_RUN_STANDALONE
+          value: "true"
+        - name: KOPF_NAMESPACE
+          value: ""
+        - name: LOG_LEVEL
+          value: {{ .Values.logLevel | default "INFO" | quote }}
+        - name: KOPF_WEBHOOKS_PORT
+          value: {{ .Values.webhook.port | default "9443" | quote }}
+        - name: KOPF_WEBHOOKS_CA_FILE
+          value: "/etc/webhook/certs/ca.crt"
+        - name: KOPF_WEBHOOKS_CERT_FILE
+          value: "/etc/webhook/certs/tls.crt"
+        - name: KOPF_WEBHOOKS_KEY_FILE
+          value: "/etc/webhook/certs/tls.key"
+        - name: METRICS_PORT
+          value: {{ .Values.metrics.port | default "9090" | quote }}
+        - name: OPERATOR_VERSION
+          value: {{ .Chart.AppVersion | default "0.1.0" | quote }}
+        volumeMounts:
+        - name: webhook-certs
+          mountPath: /etc/webhook/certs
+          readOnly: true
+      volumes:
+      - name: webhook-certs
+        secret:
+          secretName: {{ .Values.webhook.certSecretName | default "oculus-operator-webhook-certs" }}

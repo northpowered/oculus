@@ -1,0 +1,70 @@
+# Default values for alloy-agent
+
+# Alloy image configuration
+image:
+  repository: grafana/alloy
+  tag: v1.0.0
+  pullPolicy: IfNotPresent
+
+# Replica count
+replicaCount: 1
+
+# Service configuration
+service:
+  type: ClusterIP
+  # OTLP gRPC port
+  otlpGrpcPort: 4317
+  # OTLP HTTP port
+  otlpHttpPort: 4318
+  # Alloy UI port
+  uiPort: 12345
+
+# Resource limits
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Alloy configuration
+config:
+  # Target namespace for discovery (same namespace as the chart is deployed in)
+  targetNamespace: ""  # Will be set to .Release.Namespace
+  
+  # Oculus gateway configuration
+  gateway:
+    # Gateway URL - default points to oculus-01 namespace
+    url: http://oculus-gateway.oculus-01.svc.cluster.local
+    # Tenant ID for X-Scope-OrgID header
+    tenant: default
+  
+  # Enable/disable telemetry collection
+  metrics:
+    enabled: true
+  logs:
+    enabled: true
+  traces:
+    enabled: true
+  
+  # Logging configuration
+  logLevel: info
+
+# RBAC configuration
+rbac:
+  create: true
+
+# ServiceAccount
+serviceAccount:
+  create: true
+  name: ""
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}

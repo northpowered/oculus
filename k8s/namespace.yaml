@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oculus
+  labels:
+    name: oculus
+    app.kubernetes.io/name: oculus
+    app.kubernetes.io/component: observability-platform
+

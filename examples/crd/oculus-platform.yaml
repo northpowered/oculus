@@ -1,0 +1,142 @@
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-main
+  namespace: default
+spec:
+  namespace: oculus
+  multitenancy:
+    enabled: true
+    tenantHeader: X-Scope-OrgID
+    defaultTenant: default
+    authEnabled: true
+  storage:
+    backend: s3
+    s3:
+      endpoint: s3.amazonaws.com
+      region: us-east-1
+      bucketName: oculus-data
+      accessKeyId: your-access-key-id
+      secretAccessKey: your-secret-access-key
+      forcePathStyle: false
+  mimir:
+    enabled: true
+    replicas: 3
+    version: "2.15.0"
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      targetCpuUtilization: 70
+      targetMemoryUtilization: 80
+  loki:
+    enabled: true
+    replicas: 3
+    version: "2.9.0"
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      targetCpuUtilization: 70
+  tempo:
+    enabled: true
+    replicas: 3
+    version: "2.3.0"
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+  grafana:
+    enabled: true
+    replicas: 2
+    version: "10.2.0"
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+  consul:
+    enabled: true
+    replicas: 3
+    version: "1.18.0"
+  minio:
+    enabled: false
+    version: "RELEASE.2024-01-16T16-07-38Z"
+    autoCreateBuckets: true  # Automatically create S3 buckets
+    persistence:
+      enabled: false  # Can be enabled for persistent MinIO storage
+
+---
+# Example with MinIO for local testing
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-local
+  namespace: default
+spec:
+  namespace: oculus
+  multitenancy:
+    enabled: true
+    tenantHeader: X-Scope-OrgID
+    defaultTenant: default
+    authEnabled: true
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus.svc.cluster.local:9000
+      region: us-east-1
+      bucketName: oculus-data
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      forcePathStyle: true
+  mimir:
+    enabled: true
+    replicas: 1
+    version: "2.15.0"
+  loki:
+    enabled: true
+    replicas: 1
+    version: "2.9.0"
+  tempo:
+    enabled: true
+    replicas: 1
+    version: "2.3.0"
+  grafana:
+    enabled: true
+    replicas: 1
+    version: "10.2.0"
+  consul:
+    enabled: true
+    replicas: 3
+    version: "1.18.0"
+  minio:
+    enabled: true
+    replicas: 1
+    version: "RELEASE.2024-01-16T16-07-38Z"
+    autoCreateBuckets: true  # Automatically create S3 buckets for enabled components
+    persistence:
+      enabled: true
+      size: "50Gi"
+      storageClass: "standard"  # Or use your preferred storage class
+      accessModes:
+        - ReadWriteOnce
+

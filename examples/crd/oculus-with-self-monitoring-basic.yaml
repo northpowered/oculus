@@ -1,0 +1,67 @@
+---
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-basic
+  namespace: oculus-system
+spec:
+  # Namespace where Oculus components will be deployed
+  namespace: oculus
+  
+  # Storage backend configuration
+  storage:
+    backend: s3
+    s3:
+      endpoint: "http://minio:9000"
+      region: "us-east-1"
+      forcePathStyle: true
+  
+  # Enable Mimir for metrics storage
+  mimir:
+    enabled: true
+    replicas: 1
+    version: "3.0.0"
+  
+  # Enable Loki for log storage
+  loki:
+    enabled: true
+    replicas: 1
+    version: "2.9.0"
+  
+  # Enable Tempo for trace storage
+  tempo:
+    enabled: true
+    replicas: 1
+    version: "2.6.0"
+  
+  # Enable Grafana for visualization
+  grafana:
+    enabled: true
+    replicas: 1
+    version: "11.3.0"
+  
+  # Enable Gateway for unified access
+  gateway:
+    enabled: true
+    replicas: 1
+    version: "3.2"
+  
+  # Enable MinIO for object storage
+  minio:
+    enabled: true
+    replicas: 1
+    autoCreateBuckets: true
+  
+  # Self-monitoring with default configuration
+  # This is the minimal configuration - all values are defaults
+  selfMonitoring:
+    enabled: true
+    # All other options will use defaults:
+    # - version: "1.4.0"
+    # - replicas: 1
+    # - tenant: "default"
+    # - logLevel: "info"
+    # - scrapeInterval: "30s"
+    # - metrics.enabled: true
+    # - logs.enabled: true
+

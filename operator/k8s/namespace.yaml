@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oculus-operator
+  labels:
+    name: oculus-operator
+    app.kubernetes.io/name: oculus-operator
+

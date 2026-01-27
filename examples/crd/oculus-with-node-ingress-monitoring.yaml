@@ -1,0 +1,159 @@
+---
+# Example: Oculus Platform with Node and Ingress Monitoring
+# 
+# This example demonstrates the enhanced self-monitoring capabilities
+# including node-level metrics and ingress discovery.
+#
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-with-monitoring
+  namespace: oculus-system
+spec:
+  # Namespace where Oculus components will be deployed
+  namespace: oculus-prod
+  
+  # Use dynamic manifest generation
+  useDynamicGeneration: true
+  
+  # Multitenancy configuration
+  multitenancy:
+    enabled: true
+    tenantHeader: "X-Scope-OrgID"
+    defaultTenant: "default"
+  
+  # Mimir for metrics storage
+  mimir:
+    enabled: true
+    replicas: 2
+    version: "3.0.0"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+  
+  # Loki for logs storage
+  loki:
+    enabled: true
+    replicas: 2
+    version: "2.9.0"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "1000m"
+        memory: "2Gi"
+  
+  # Tempo for traces (optional)
+  tempo:
+    enabled: true
+    replicas: 1
+    version: "2.6.0"
+  
+  # Grafana for visualization
+  grafana:
+    enabled: true
+    replicas: 1
+    version: "11.3.0"
+    ingress:
+      enabled: true
+      host: "grafana.example.com"
+      ingressClassName: "nginx"
+      tls:
+        enabled: true
+        secretName: "grafana-tls"
+  
+  # Gateway for unified API
+  gateway:
+    enabled: true
+    replicas: 2
+    version: "3.2"
+    ingress:
+      enabled: true
+      host: "oculus.example.com"
+      ingressClassName: "nginx"
+      tls:
+        enabled: true
+        secretName: "oculus-gateway-tls"
+  
+  # Self-monitoring with enhanced RBAC
+  # Automatically includes:
+  # - Node discovery and monitoring
+  # - Ingress autodiscovery
+  # - Log collection from all pods
+  # - Metrics scraping from all components
+  selfMonitoring:
+    # Enable self-monitoring
+    enabled: true
+    
+    # Grafana Alloy version
+    version: "1.4.0"
+    
+    # Number of replicas (1-3)
+    replicas: 1
+    
+    # Tenant for self-monitoring data
+    # Separates platform metrics from application metrics
+    tenant: "oculus-internal"
+    
+    # Log level (debug, info, warn, error)
+    logLevel: "info"
+    
+    # Scrape interval for metrics
+    scrapeInterval: "30s"
+    
+    # Enable both metrics and logs
+    metrics:
+      enabled: true
+    logs:
+      enabled: true
+    
+    # Resource allocation
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+
+---
+# The self-monitoring agent will automatically:
+#
+# 1. Discover all Oculus components in the namespace
+# 2. Discover nodes for node-level monitoring
+# 3. Discover ingresses for ingress monitoring
+# 4. Scrape metrics from all discovered targets
+# 5. Collect logs from all Oculus pods
+# 6. Forward data to Mimir and Loki via Gateway
+#
+# RBAC Permissions (automatically created):
+# - pods, pods/log (core): Log collection and metrics
+# - services, endpoints (core): Service discovery
+# - configmaps (core): Dynamic configuration
+# - nodes, nodes/proxy (core): Node-level metrics
+# - ingresses (networking.k8s.io): Ingress monitoring
+# - /metrics (non-resource): API metrics
+#
+# Querying Examples:
+#
+# Node metrics:
+#   up{job="kubernetes-nodes"}
+#   node_info{node="worker-1"}
+#
+# Ingress metrics:
+#   up{job="kubernetes-ingresses"}
+#   up{ingress="grafana-ingress", host="grafana.example.com"}
+#
+# Platform metrics:
+#   up{job="oculus-mimir"}
+#   mimir_distributor_received_samples_total
+#
+# Platform logs (in Grafana):
+#   {namespace="oculus-prod", oculus_component="mimir"}
+#   {namespace="oculus-prod", oculus_microservice="ingester"}
+

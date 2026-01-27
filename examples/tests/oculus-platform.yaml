@@ -1,0 +1,129 @@
+---
+# Example OculusPlatform configuration with MinIO for local testing
+# 
+# This example demonstrates:
+# - MinIO as S3-compatible storage backend with auto-bucket creation
+# - Per-component bucket configuration
+# - Grafana with PostgreSQL database (instead of default SQLite)
+# - Ingress configuration for Grafana and Gateway (Traefik)
+# - Multi-tenancy with authentication enabled
+#
+# Prerequisites for PostgreSQL:
+# - Deploy PostgreSQL in the same namespace (see local/postgres/deploy.sh)
+# - Create database: CREATE DATABASE grafana;
+# - Create user: CREATE USER grafana WITH PASSWORD 'grafana';
+# - Grant permissions: GRANT ALL PRIVILEGES ON DATABASE grafana TO grafana;
+#
+apiVersion: oculus.io/v1
+kind: OculusPlatform
+metadata:
+  name: oculus-local
+spec:
+  namespace: oculus-01
+  # Global nodeSelector - applies to all components
+  nodeSelector:
+    node-role.kubernetes.io/worker: worker
+  multitenancy:
+    enabled: true
+    tenantHeader: X-Scope-OrgID
+    defaultTenant: default
+    authEnabled: true
+  storage:
+    backend: s3
+    s3:
+      endpoint: minio.oculus-01.svc.cluster.local:9000
+      region: us-east-1
+      # bucketName: oculus-data  # Optional: Global default bucket (not needed if using per-component buckets)
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      forcePathStyle: true
+      # Per-component bucket configuration (overrides global bucketName)
+      components:
+          mimir:
+            bucket: custom-mimir
+          loki:
+            bucket: custom-loki
+          tempo:
+            bucket: custom-tempo
+  mimir:
+    enabled: true
+    replicas: 3
+    version: "3.0.0"
+  loki:
+    enabled: true
+    replicas: 3
+    version: "2.9.0"
+  tempo:
+    enabled: true
+    replicas: 3
+    version: "2.6.0"
+  grafana:
+    enabled: true
+    replicas: 1
+    version: "12.4.0-19877932531"
+    # PostgreSQL database configuration (instead of default SQLite)
+    database:
+      type: postgres
+      host: postgresql.dev-postgres.svc.cluster.local
+      port: 5432
+      name: oculus-01-grafana
+      user: oculus-01-grafana
+      password: oculus-01-grafana # In production, use a Secret reference
+      sslMode: disable  # Options: disable, require, verify-ca, verify-full
+      # Optional: Use Kubernetes Secret for credentials
+      # secretName: grafana-db-secret
+      # secretUserKey: username
+      # secretPasswordKey: password
+    ingress:
+      enabled: true
+      host: oculus.localhost
+      pathPrefix: /grafana
+      className: traefik
+      tls:
+        enabled: false
+      labels:
+        environment: test
+  consul:
+    enabled: true
+    replicas: 3
+    version: "1.20.1"
+  minio:
+    enabled: true
+    replicas: 1
+    version: "RELEASE.2024-11-07T00-52-20Z"
+    autoCreateBuckets: true  # Automatically create S3 buckets for enabled components
+    persistence:
+      enabled: true
+      size: "5Gi"
+      storageClass: "local-path"  # Use your cluster's storage class
+      accessModes:
+        - ReadWriteOnce
+  gateway:
+    enabled: true
+    replicas: 2
+    service:
+      type: ClusterIP  # Use ClusterIP instead of LoadBalancer to avoid port conflicts
+    ingress:
+      enabled: true
+      host: oculus.localhost
+      pathPrefix: /api
+      className: traefik
+      tls:
+        enabled: false
+      annotations:
+        nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+      labels:
+        environment: test
+  selfMonitoring:
+    enabled: true
+    tenant: "default"       # X-Scope-OrgID header value
+    scrapeInterval: "30s"
+    logLevel: "info"
+    metrics:
+      enabled: true
+    logs:
+      enabled: true
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"

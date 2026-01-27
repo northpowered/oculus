@@ -1,0 +1,50 @@
+# Default values for loadgenerator
+
+# Image configuration
+image:
+  repository: northpowered/loadgenerator
+  tag: latest
+  pullPolicy: Always
+
+# Replica count
+replicaCount: 2
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 8000
+  metricsPort: 9090
+  annotations:
+    # Prometheus scraping annotations
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9090"
+    prometheus.io/path: "/metrics"
+
+# Resource limits
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Environment variables
+env:
+  serviceName: loadgenerator
+  logLevel: info
+  # OTLP endpoint for traces - points to Alloy service in same namespace
+  otlpEndpoint: alloy:4317
+  # Enable background workload generation
+  workloadEnabled: "true"
+  # Interval between workload batches (seconds)
+  workloadInterval: "5"
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
