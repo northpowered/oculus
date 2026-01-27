@@ -417,5 +417,3 @@ kubectl get events -n <namespace> --watch --sort-by='.lastTimestamp'
 ### Related Documentation
 
 - [Troubleshooting Guide](../troubleshooting/consul-startup-issues.md)
-- [Implementation Summary](../../CONSUL_STARTUP_RELIABILITY_IMPLEMENTATION.md)
-- [Original Bug Report](../../BUGFIX_CONSUL_REJOIN_AGE.md)
