@@ -421,6 +421,25 @@ spec:
                           additionalProperties:
                             type: string
                           description: "Additional labels for Ingress resource"
+                    plugins:
+                      type: array
+                      description: "List of plugins to install via separate initContainers"
+                      items:
+                        type: object
+                        required:
+                          - name
+                          - image
+                        properties:
+                          name:
+                            type: string
+                            description: "Plugin name (used for volume and container naming)"
+                          image:
+                            type: string
+                            description: "Container image containing the plugin"
+                          pluginPath:
+                            type: string
+                            default: "/plugins"
+                            description: "Path in container where plugin is located"
                     nodeSelector:
                       type: object
                       additionalProperties:

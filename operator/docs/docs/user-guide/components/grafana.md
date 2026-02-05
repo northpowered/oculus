@@ -406,12 +406,48 @@ Add context to graphs:
 
 ### Plugins
 
-Install additional plugins:
+#### Using Plugin Containers (Recommended)
+
+Configure the `plugins` field to automatically install plugins via initContainers. Each plugin gets its own container and volume for isolation:
+
+```yaml
+spec:
+  grafana:
+    enabled: true
+    plugins:
+      - name: oculus-metrics-datasource
+        image: "ghcr.io/oculus/oculus-metrics-plugin:1.0.0"
+      - name: oculus-logs-datasource
+        image: "ghcr.io/oculus/oculus-logs-plugin:1.0.0"
+```
+
+This approach:
+
+- Installs plugins automatically during pod startup
+- Isolates each plugin in its own volume
+- Ensures consistent plugin versions across replicas
+- Works seamlessly with rolling updates
+- Allows independent plugin version upgrades
+
+**Plugin Configuration Options**:
+
+| Field | Description | Default |
+|-------|-------------|---------|
+| `name` | Plugin name (used for volume/container naming) | Required |
+| `image` | Container image containing the plugin | Required |
+| `pluginPath` | Path in container where plugin is located | `/plugins` |
+
+#### Manual Plugin Installation
+
+For ad-hoc plugin installation:
 
 ```bash
 kubectl exec -n oculus deployment/grafana -- \
   grafana-cli plugins install <plugin-id>
 ```
+
+!!! note
+    Manual installations are lost when pods restart. Use `plugins` configuration for persistent plugins.
 
 ## Next Steps
 

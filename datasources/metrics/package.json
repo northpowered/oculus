@@ -1,0 +1,53 @@
+{
+  "name": "oculus-metrics-datasource",
+  "version": "1.0.0",
+  "description": "Metrics datasource for Oculus Gateway unified API with configurable path prefix",
+  "scripts": {
+    "build": "webpack -c ./.config/webpack/webpack.config.ts --env production",
+    "dev": "webpack -w -c ./.config/webpack/webpack.config.ts --env development",
+    "test": "jest --passWithNoTests",
+    "lint": "eslint --cache --ignore-path ./.gitignore --ext .js,.jsx,.ts,.tsx .",
+    "lint:fix": "eslint --fix --cache --ignore-path ./.gitignore --ext .js,.jsx,.ts,.tsx .",
+    "typecheck": "tsc --noEmit"
+  },
+  "author": "Oculus",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@swc/core": "^1.3.90",
+    "@swc/helpers": "^0.5.0",
+    "@types/lodash": "^4.14.194",
+    "@types/node": "^20.8.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@types/semver": "^7.5.0",
+    "copy-webpack-plugin": "^11.0.0",
+    "css-loader": "^6.8.0",
+    "fork-ts-checker-webpack-plugin": "^9.0.0",
+    "glob": "^10.3.0",
+    "replace-in-file-webpack-plugin": "^1.0.6",
+    "sass": "^1.69.0",
+    "sass-loader": "^13.3.0",
+    "style-loader": "^3.3.0",
+    "swc-loader": "^0.2.3",
+    "ts-node": "^10.9.0",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "~5.4.5",
+    "webpack": "^5.89.0",
+    "webpack-cli": "^5.1.0"
+  },
+  "dependencies": {
+    "@emotion/css": "^11.11.0",
+    "@grafana/data": "^11.0.0",
+    "@grafana/runtime": "^11.0.0",
+    "@grafana/schema": "^11.0.0",
+    "@grafana/ui": "^11.0.0",
+    "lodash": "^4.17.21",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "rxjs": "^7.8.1",
+    "tslib": "^2.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

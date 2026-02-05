@@ -61,6 +61,9 @@ spec:
     enabled: true
     replicas: 1
     version: "12.4.0-19877932531"
+    plugins:
+      - name: oculus-metrics-datasource
+        image: northpowered/oculus-metrics-datasource:0.0.3
     # PostgreSQL database configuration (instead of default SQLite)
     database:
       type: postgres

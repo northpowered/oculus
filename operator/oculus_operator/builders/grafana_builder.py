@@ -35,6 +35,7 @@ from oculus_operator.k8s_models.rbac import (
 )
 from oculus_operator.k8s_models.base import (
     ContainerSpec,
+    EnvVarSpec,
     PortSpec,
     VolumeMountSpec,
     VolumeSpec,
@@ -211,42 +212,109 @@ serve_from_sub_path = true
             )
         )
 
+        # Build volume mounts for Grafana container
+        volume_mounts = [
+            VolumeMountSpec(name="config", mount_path="/etc/grafana"),
+            VolumeMountSpec(
+                name="datasources",
+                mount_path="/etc/grafana/provisioning/datasources",
+            ),
+            VolumeMountSpec(name="storage", mount_path="/var/lib/grafana"),
+        ]
+
+        # Build volumes
+        volumes = [
+            VolumeSpec(
+                name="config",
+                config_map=ConfigMapVolumeSource(
+                    name=f"{self.component_name}-config"
+                ),
+            ),
+            VolumeSpec(
+                name="datasources",
+                config_map=ConfigMapVolumeSource(
+                    name=f"{self.component_name}-datasources"
+                ),
+            ),
+            VolumeSpec(name="storage", empty_dir=EmptyDirVolumeSource()),
+        ]
+
+        # Build environment variables
+        env_vars: List[EnvVarSpec] = []
+
+        # Build init containers list
+        init_containers: List[ContainerSpec] = []
+
+        # Add plugins support - each plugin gets its own volume and initContainer
+        if spec.grafana.plugins:
+            plugin_names: List[str] = []
+
+            for plugin in spec.grafana.plugins:
+                plugin_name = plugin.name
+                volume_name = f"plugin-{plugin_name}"
+                plugin_path = plugin.plugin_path or "/plugins"
+                plugin_mount_path = f"/var/lib/grafana/plugins/{plugin_name}"
+
+                # Add volume for this plugin (EmptyDir)
+                volumes.append(
+                    VolumeSpec(name=volume_name, empty_dir=EmptyDirVolumeSource())
+                )
+
+                # Add volume mount for Grafana container
+                volume_mounts.append(
+                    VolumeMountSpec(name=volume_name, mount_path=plugin_mount_path)
+                )
+
+                # Create initContainer for this plugin
+                init_containers.append(
+                    ContainerSpec(
+                        name=f"install-plugin-{plugin_name}",
+                        image=plugin.image,
+                        command=[
+                            "cp", "-r",
+                            f"{plugin_path}/.",
+                            plugin_mount_path,
+                        ],
+                        volume_mounts=[
+                            VolumeMountSpec(
+                                name=volume_name, mount_path=plugin_mount_path
+                            )
+                        ],
+                        image_pull_policy="IfNotPresent",
+                    )
+                )
+
+                plugin_names.append(plugin_name)
+                self.logger.info(
+                    f"Grafana plugin '{plugin_name}' configured with image: "
+                    f"{plugin.image}"
+                )
+
+            # Add environment variable to allow unsigned plugins
+            if plugin_names:
+                env_vars.append(
+                    EnvVarSpec(
+                        name="GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS",
+                        value=",".join(plugin_names),
+                    )
+                )
+
         container = ContainerSpec(
             name=self.component_name,
             image=self.get_image(spec),
-            env=[],
+            env=env_vars if env_vars else None,
             ports=[PortSpec(name="http", container_port=GRAFANA_PORTS.http)],
-            volume_mounts=[
-                VolumeMountSpec(name="config", mount_path="/etc/grafana"),
-                VolumeMountSpec(
-                    name="datasources",
-                    mount_path="/etc/grafana/provisioning/datasources",
-                ),
-                VolumeMountSpec(name="storage", mount_path="/var/lib/grafana"),
-            ],
+            volume_mounts=volume_mounts,
             resources=resources,
             image_pull_policy="IfNotPresent",
         )
 
         pod_template = PodTemplateSpec(
             containers=[container],
+            init_containers=init_containers if init_containers else None,
             service_account_name=self.component_name,
             security_context=PodSecurityContext(fs_group=472, run_as_user=472),
-            volumes=[
-                VolumeSpec(
-                    name="config",
-                    config_map=ConfigMapVolumeSource(
-                        name=f"{self.component_name}-config"
-                    ),
-                ),
-                VolumeSpec(
-                    name="datasources",
-                    config_map=ConfigMapVolumeSource(
-                        name=f"{self.component_name}-datasources"
-                    ),
-                ),
-                VolumeSpec(name="storage", empty_dir=EmptyDirVolumeSource()),
-            ],
+            volumes=volumes,
             labels=labels,
             annotations={
                 "prometheus.io/scrape": "true",

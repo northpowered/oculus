@@ -526,6 +526,40 @@ spec:
 
 **Дополнительные поля**:
 
+#### spec.grafana.plugins
+
+**Тип**: `[]GrafanaPluginConfig` (опционально)
+
+Список плагинов Grafana для установки через отдельные initContainer. Каждый плагин получает собственный том и initContainer для изоляции.
+
+**Структура**:
+
+```yaml
+plugins:
+  - name: string          # Имя плагина (обязательно, используется для именования томов/контейнеров)
+    image: string         # Образ контейнера с плагином (обязательно)
+    pluginPath: string    # Путь в контейнере где находится плагин (по умолчанию: "/plugins")
+```
+
+**Пример**:
+
+```yaml
+spec:
+  grafana:
+    enabled: true
+    plugins:
+      - name: oculus-metrics-datasource
+        image: "ghcr.io/oculus/oculus-metrics-plugin:1.0.0"
+      - name: oculus-logs-datasource
+        image: "ghcr.io/oculus/oculus-logs-plugin:1.0.0"
+```
+
+Каждый образ плагина должен содержать собранный плагин по указанному `pluginPath` (по умолчанию: `/plugins/`). Оператор создаёт:
+
+- Отдельный EmptyDir том для каждого плагина (`plugin-{name}`)
+- Отдельный initContainer для каждого плагина (`install-plugin-{name}`)
+- Монтирование томов в `/var/lib/grafana/plugins/{name}`
+
 #### spec.grafana.ingress
 
 **Тип**: `IngressConfig`

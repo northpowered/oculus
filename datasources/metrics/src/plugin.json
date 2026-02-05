@@ -1,0 +1,57 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "datasource",
+  "name": "Oculus Metrics",
+  "id": "oculus-metrics-datasource",
+  "category": "tsdb",
+  "backend": false,
+  "executable": "",
+  "alerting": false,
+  "annotations": true,
+  "logs": false,
+  "metrics": true,
+  "tracing": false,
+  "streaming": false,
+  "queryOptions": {
+    "minInterval": true,
+    "cacheTimeout": true,
+    "maxDataPoints": true
+  },
+  "includes": [],
+  "info": {
+    "description": "Prometheus-compatible datasource for Oculus Gateway unified API with configurable path prefix",
+    "author": {
+      "name": "Oculus",
+      "url": "https://github.com/oculus/oculus"
+    },
+    "keywords": [
+      "prometheus",
+      "oculus",
+      "metrics",
+      "mimir",
+      "tsdb",
+      "gateway"
+    ],
+    "version": "%VERSION%",
+    "updated": "%TODAY%",
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [
+      {
+        "name": "Documentation",
+        "url": "https://github.com/oculus/oculus"
+      },
+      {
+        "name": "GitHub",
+        "url": "https://github.com/oculus/oculus"
+      }
+    ],
+    "screenshots": []
+  },
+  "dependencies": {
+    "grafanaDependency": ">=10.0.0",
+    "plugins": []
+  }
+}

@@ -15,6 +15,7 @@ class ImageManager:
         "loki": "grafana/loki",
         "tempo": "grafana/tempo",
         "grafana": "grafana/grafana",
+        "grafana-plugins": "ghcr.io/oculus/oculus-grafana-plugins",
         "consul": "hashicorp/consul",  # Moved from deprecated 'consul' image
         "minio": "minio/minio",
         "minio-mc": "minio/mc",
@@ -30,6 +31,7 @@ class ImageManager:
         "loki": "2.9.0",  # Latest 2.x (3.x has breaking config changes)
         "tempo": "2.6.0",  # Updated from 2.3.0 (2.9+ requires config review)
         "grafana": "11.3.0",  # Updated from 10.2.0
+        "grafana-plugins": "1.0.0",  # Oculus Grafana plugins container
         "consul": "1.20.1",  # Updated from 1.18.0
         "minio": "RELEASE.2024-11-07T00-52-20Z",  # Updated from 2024-01
         "minio-mc": "RELEASE.2024-10-08T09-37-26Z",  # Updated from 2024-01
@@ -122,6 +124,10 @@ class ImageManager:
 
         if spec.grafana.enabled:
             images["grafana"] = cls.get_image("grafana", spec)
+            # Include plugin images if configured
+            if spec.grafana.plugins:
+                for plugin in spec.grafana.plugins:
+                    images[f"grafana-plugin-{plugin.name}"] = plugin.image
 
         # Consul is always enabled if any component uses it
         if spec.mimir.enabled or spec.loki.enabled or spec.tempo.enabled:

@@ -526,6 +526,40 @@ Grafana visualization and dashboarding.
 
 **Additional Fields**:
 
+#### spec.grafana.plugins
+
+**Type**: `[]GrafanaPluginConfig` (optional)
+
+List of Grafana plugins to install via separate initContainers. Each plugin gets its own volume and initContainer for isolation.
+
+**Structure**:
+
+```yaml
+plugins:
+  - name: string          # Plugin name (required, used for volume/container naming)
+    image: string         # Container image containing the plugin (required)
+    pluginPath: string    # Path in container where plugin is located (default: "/plugins")
+```
+
+**Example**:
+
+```yaml
+spec:
+  grafana:
+    enabled: true
+    plugins:
+      - name: oculus-metrics-datasource
+        image: "ghcr.io/oculus/oculus-metrics-plugin:1.0.0"
+      - name: oculus-logs-datasource
+        image: "ghcr.io/oculus/oculus-logs-plugin:1.0.0"
+```
+
+Each plugin image should contain the built plugin at the specified `pluginPath` (default: `/plugins/`). The operator creates:
+
+- A separate EmptyDir volume per plugin (`plugin-{name}`)
+- A separate initContainer per plugin (`install-plugin-{name}`)
+- Volume mounts at `/var/lib/grafana/plugins/{name}`
+
 #### spec.grafana.ingress
 
 **Type**: `IngressConfig`

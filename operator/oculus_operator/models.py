@@ -463,16 +463,40 @@ class GrafanaDatabaseConfig(BaseModel):
     )
 
 
+class GrafanaPluginConfig(BaseModel):
+    """Configuration for a single Grafana plugin."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: str = Field(..., description="Plugin name (used for volume and container naming)")
+    image: str = Field(..., description="Container image containing the plugin")
+    plugin_path: str = Field(
+        default="/plugins",
+        alias="pluginPath",
+        description="Path in container where plugin is located"
+    )
+
+
 class GrafanaConfig(ComponentConfig):
     """Grafana component configuration."""
 
     model_config = ConfigDict(populate_by_name=True)
 
     # Override default replicas to match CRD
-    replicas: int = Field(default=2, ge=1, le=10, description="Number of Grafana replicas")
-    
-    database: Optional[GrafanaDatabaseConfig] = Field(None, description="Database configuration")
-    ingress: Optional[IngressConfig] = Field(None, description="Ingress configuration")
+    replicas: int = Field(
+        default=2, ge=1, le=10, description="Number of Grafana replicas"
+    )
+
+    database: Optional[GrafanaDatabaseConfig] = Field(
+        None, description="Database configuration"
+    )
+    ingress: Optional[IngressConfig] = Field(
+        None, description="Ingress configuration"
+    )
+    plugins: Optional[List[GrafanaPluginConfig]] = Field(
+        None,
+        description="List of plugins to install via separate initContainers"
+    )
 
 
 class MultitenancyConfig(BaseModel):
